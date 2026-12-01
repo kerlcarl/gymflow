@@ -2,7 +2,7 @@
 
 Projekt im Modul «Webbasierte Anwendungen» (FHNW, HS 2026).
 Mitglieder-, Kurs- und Buchungsverwaltung mit Schichtenarchitektur:
-HTML/CSS/JS (jQuery) → REST (FastAPI) → Business Layer → Persistenz (SQLAlchemy, MySQL).
+HTML/CSS/JS (jQuery) → REST (FastAPI) → Business Layer → Persistenz (SQLAlchemy, MySQL oder SQLite).
 
 Die Projektbeschreibung inkl. ER-Diagramm liegt in [`docs/projektbeschreibung.md`](docs/projektbeschreibung.md).
 
@@ -24,12 +24,40 @@ docs/                   Dokumentation
    - macOS/Linux: `source .venv/bin/activate`
    - Windows: `.venv\Scripts\activate`
 3. Abhängigkeiten installieren: `pip install -r requirements.txt`
-4. Optional: `.env.example` nach `.env` kopieren. Ohne `.env` läuft die App mit SQLite (Datei `gymflow.db`, wird automatisch erstellt).
+4. Datenbank wählen (siehe unten). Ohne weitere Einstellung läuft die App mit SQLite.
 5. Starten: `python main.py`
 6. Im Browser öffnen: http://localhost:8000 (API-Doku: http://localhost:8000/docs)
 
 Beim ersten Start werden die Tabellen angelegt und Testdaten eingefügt (3 Mitglieder, 3 Kurse, 5 Buchungen).
-Zum Zurücksetzen die Datei `gymflow.db` löschen und neu starten.
+
+## Datenbank: SQLite oder MySQL
+
+Welche Datenbank verwendet wird, bestimmt die Umgebungsvariable `DATABASE_URL` in der Datei `.env`
+(Vorlage: `.env.example`). Der Code ist für beide derselbe.
+
+**SQLite (Standard, keine Installation nötig):** Ohne `.env` legt die App die Datei `gymflow.db` im
+Projektordner an. Zum Zurücksetzen `gymflow.db` löschen und neu starten.
+
+**MySQL (wie im Unterricht, Treiber `pymysql`):**
+
+1. MySQL Server installieren und starten (z. B. MySQL Community Server, verwaltet mit MySQL Workbench).
+2. Als `root` Datenbank und Benutzer anlegen (Passwort nur aus Buchstaben, Zahlen und `-`):
+   ```sql
+   CREATE DATABASE gymflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'gymflow'@'localhost' IDENTIFIED BY 'passwort';
+   GRANT ALL PRIVILEGES ON gymflow.* TO 'gymflow'@'localhost';
+   ```
+3. `.env.example` nach `.env` kopieren, die SQLite-Zeile mit `#` auskommentieren und die MySQL-Zeile
+   mit demselben Passwort aktivieren:
+   ```
+   DATABASE_URL=mysql+pymysql://gymflow:passwort@localhost:3306/gymflow
+   ```
+4. `python main.py` starten: Tabellen und Testdaten werden in MySQL angelegt.
+
+Zum Zurücksetzen in MySQL `DROP DATABASE gymflow;` und `CREATE DATABASE gymflow …` (Schritt 2, erste Zeile) ausführen und neu starten.
+
+Häufige Fehler: `Access denied for user 'gymflow'` → Passwort in `.env` und in MySQL stimmen nicht überein.
+`Can't connect to MySQL server` → MySQL Server läuft nicht.
 
 In VS Code danach mit `Cmd/Ctrl+Shift+P` → «Python: Select Interpreter» die `.venv` auswählen.
 
