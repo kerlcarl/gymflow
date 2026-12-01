@@ -36,7 +36,7 @@ Gemäss den Vorgaben des Moduls gelten folgende technische Anforderungen (Schaaf
 
 - **Web-basiert:** Nutzung in gängigen Browsern (Chrome, Firefox, Safari) ohne Installation.
 - **Single-Page-Stil:** Die Seite wird nicht bei jedem Klick neu geladen; Benutzerinteraktionen werden clientseitig in JavaScript verarbeitet, Daten werden per AJAX im Hintergrund geladen.
-- **Datenhaltung in einem relationalen DBMS:** MySQL, Zugriff über das ORM von SQLAlchemy.
+- **Datenhaltung in einem relationalen DBMS:** MySQL, Zugriff über das ORM von SQLAlchemy mit dem Treiber `pymysql` (wie in den Unterrichtsunterlagen). Getestet mit MySQL Community Server 26.7. Für die Entwicklung ohne Installation kann alternativ SQLite verwendet werden; welche Datenbank genutzt wird, bestimmt allein die Umgebungsvariable `DATABASE_URL`.
 - **REST-Services:** Alle Funktionen werden über wohldefinierte REST-Endpunkte (HTTP + JSON) mit FastAPI angeboten und sind damit auch für andere Systeme nutzbar.
 - **Trennung von Geschäftslogik und Implementationsdetails:** Fachliche Regeln liegen ausschliesslich im Business Layer und sind unabhängig von HTTP und Datenbank-Details.
 
@@ -169,6 +169,7 @@ Der Business Layer besteht aus den Klassen `MitgliedService`, `KursService` und 
 
 - **Domain Entities:** Die Modellklassen `Mitglied`, `Kurs` und `Buchung` (abgeleitet von `DeclarativeBase`) inklusive Beziehungen und Constraints.
 - **Datenbankverbindung:** Konfiguration von Engine und Session; Bereitstellung der Session pro Request über `Depends`.
+- **Wahl der Datenbank:** Die Verbindungsadresse kommt aus der Umgebungsvariable `DATABASE_URL` (Datei `.env`, nicht im Repository, Vorlage `.env.example`). Mit `mysql+pymysql://…` wird MySQL verwendet, ohne Angabe eine lokale SQLite-Datei `gymflow.db`. Der Code ist für beide Datenbanken derselbe, weil SQLAlchemy beide über dieselbe Schnittstelle anspricht. Alle Funktionen wurden mit MySQL getestet.
 - **Repositories (Data Access):** Je Entität ein Repository nach dem Repository Pattern (`MitgliedRepository`, `KursRepository`, `BuchungRepository`) mit den Grundmethoden `find_by_id`, `find_all`, `save` und `delete` aus einer gemeinsamen Basisklasse sowie spezifischen Abfragen, z. B. «Anzahl aktiver Buchungen pro Kurs» oder «Buchungen eines Mitglieds».
 - Erzeugung des Datenbankschemas aus den Entitätsklassen sowie optionale Testdaten für die Entwicklung.
 
