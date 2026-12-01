@@ -1,5 +1,6 @@
 fastapi
 uvicorn[standard]
 sqlalchemy
-mysql-connector-python
+pymysql
+cryptography
 python-dotenv
