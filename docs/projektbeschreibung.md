@@ -109,7 +109,7 @@ In SQLAlchemy werden die Beziehungen über `relationship()` abgebildet: `Mitglie
 
 - **Auflösung der m:n-Beziehung über eine assoziative Entität:** Da die Beziehung «bucht» eigene Attribute (Buchungszeit, Status) hat, wird sie nicht als reine Verknüpfungstabelle, sondern als vollwertige Entitätsklasse Buchung modelliert. So lässt sich eine Buchung gezielt per REST anlegen und stornieren.
 - **Surrogatschlüssel:** Alle Tabellen verwenden technische Auto-Increment-IDs statt natürlicher Schlüssel. Die E-Mail-Adresse kann sich ändern und eignet sich daher nicht als Primärschlüssel; ihre Eindeutigkeit wird über einen UNIQUE-Constraint sichergestellt.
-- **Stornierung als Statuswechsel (Soft Delete):** Eine stornierte Buchung wird nicht gelöscht, sondern auf STORNIERT gesetzt. Dadurch bleibt die Historie erhalten und spätere Auswertungen (z. B. Stornoquote) sind möglich.
+- **Stornierung als Statuswechsel (Soft Delete):** Eine stornierte Buchung wird nicht gelöscht, sondern auf STORNIERT gesetzt. Dadurch bleibt die Historie erhalten und spätere Auswertungen (z. B. Stornoquote) sind möglich. Konsequent dazu werden Buchungen auch nie mitgelöscht: Mitglieder und Kurse mit Buchungen können nicht gelöscht werden (GR-6), und die Beziehungen in SQLAlchemy sind bewusst ohne Lösch-Kaskade definiert.
 - **Keine UNIQUE-Regel auf (mitglied_id, kurs_id):** Nach einer Stornierung soll ein Mitglied denselben Kurs erneut buchen können. Doppelbuchungen werden deshalb nicht in der Datenbank, sondern im Business Layer verhindert (GR-2), der den Status berücksichtigt.
 - **Keine Speicherung abgeleiteter Werte:** Freie Plätze, Auslastung und Alter werden zur Laufzeit berechnet und nicht gespeichert, ebenso ob eine Buchung vergangen oder noch stornierbar ist. Der Status einer Buchung hält nur fest, ob sie gilt (AKTIV) oder storniert wurde (STORNIERT). So entstehen keine Redundanzen und Inkonsistenzen.
 - **Bewusst begrenzter Umfang:** Trainer:innen werden als Attribut des Kurses geführt und der Abo-Typ als Aufzählung (ENUM). Beides könnte später zu eigenen Entitäten ausgebaut werden, ist für den Projektumfang aber nicht nötig.
@@ -157,10 +157,10 @@ Der Business Layer besteht aus den Klassen `MitgliedService`, `KursService` und 
 |---|---|
 | GR-1 | Kapazität: Eine Buchung ist nur möglich, solange die Anzahl aktiver Buchungen kleiner als max_teilnehmende ist. |
 | GR-2 | Keine Doppelbuchung: Ein Mitglied kann denselben Kurs nur einmal aktiv gebucht haben. |
-| GR-3 | Premium-Kurse: Kurse mit nur_premium = true können nur von Mitgliedern mit Abo-Typ PREMIUM gebucht werden. |
-| GR-4 | Zeitregeln: Nur zukünftige Kurse sind buchbar; eine Stornierung ist bis spätestens 2 Stunden vor Kursbeginn möglich. |
+| GR-3 | Premium-Kurse: Kurse mit nur_premium = true können nur von Mitgliedern mit Abo-Typ PREMIUM gebucht werden. Die Regel gilt auch beim Ändern: Ein Mitglied mit aktiven Buchungen für kommende Premium-Kurse kann nicht auf BASIC herabgestuft werden, und ein Kurs mit aktiven Buchungen von Basic-Mitgliedern kann nicht auf «nur Premium» umgestellt werden. |
+| GR-4 | Zeitregeln: Kurse werden mit einer Startzeit in der Zukunft erfasst und können nicht in die Vergangenheit verschoben werden; nur zukünftige Kurse sind buchbar; eine Stornierung ist bis spätestens 2 Stunden vor Kursbeginn möglich. |
 | GR-5 | Mitgliedsdaten: Mindestalter 16 Jahre; die E-Mail-Adresse muss eindeutig sein. |
-| GR-6 | Löschschutz: Mitglieder und Kurse mit aktiven, zukünftigen Buchungen können nicht gelöscht werden; max_teilnehmende darf nicht unter die Anzahl aktiver Buchungen gesenkt werden. |
+| GR-6 | Löschschutz: Mitglieder und Kurse, zu denen es Buchungen gibt (aktiv, storniert oder vergangen), können nicht gelöscht werden, damit die Buchungshistorie erhalten bleibt; max_teilnehmende darf nicht unter die Anzahl aktiver Buchungen gesenkt werden. |
 | GR-7 | Kennzahlen: Berechnung von freien Plätzen und Auslastung (in %) pro Kurs. |
 
 *Tabelle 4: Geschäftsregeln im Business Layer*
@@ -175,15 +175,15 @@ Der Business Layer besteht aus den Klassen `MitgliedService`, `KursService` und 
 
 ### 4.5 Zuordnung der Funktionen zur Architektur
 
-Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher Schicht umgesetzt wurde. Angegeben sind jeweils die zuständigen Dateien, Klassen bzw. Methoden. *Stand: umgesetzt, 25.11.2026.*
+Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher Schicht umgesetzt wurde. Angegeben sind jeweils die zuständigen Dateien, Klassen bzw. Methoden. *Stand: umgesetzt.*
 
 | Funktion | Präsentation (`static/`) | Service Layer (`app/web/`) | Business Layer (`app/business/`) | Persistenz (`app/persistence/`) |
 |---|---|---|---|---|
-| Mitglied erfassen / ändern | `mitglieder.js`: Formular, Pflichtfelder und E-Mail-Format per HTML5 | POST /api/mitglieder (201), PUT /api/mitglieder/{id}; `MitgliedRequest` prüft Länge, E-Mail-Muster, Abo-Typ (sonst 422) | `MitgliedService.erstellen` / `aendern`: GR-5 Mindestalter 16 und E-Mail eindeutig (409) | `MitgliedRepository.find_by_email`, `save` (INSERT / UPDATE); UNIQUE-Constraint auf `email` |
+| Mitglied erfassen / ändern | `mitglieder.js`: Formular, Pflichtfelder und E-Mail-Format per HTML5 | POST /api/mitglieder (201), PUT /api/mitglieder/{id}; `MitgliedRequest` prüft Länge, E-Mail-Muster, Abo-Typ (sonst 422) | `MitgliedService.erstellen` / `aendern`: GR-5 Mindestalter 16 und E-Mail eindeutig, GR-3 kein Herabstufen bei Premium-Buchungen (409) | `MitgliedRepository.find_by_email`, `save` (INSERT / UPDATE); UNIQUE-Constraint auf `email` |
 | Mitglieder anzeigen / suchen | `mitglieder.js`: Tabelle, Suchfeld | GET /api/mitglieder?suche=…, GET /api/mitglieder/{id} (404) | `MitgliedService.alle` / `nach_id`: Alter berechnen, Entität → DTO | `MitgliedRepository.find_all` (Suche mit ILIKE, sortiert), `find_by_id` |
-| Mitglied löschen | Button «Löschen» + Bestätigung | DELETE /api/mitglieder/{id} (204) | `MitgliedService.loeschen`: GR-6 Löschschutz (409) | `MitgliedRepository.delete` (DELETE, alte Buchungen per Cascade) |
-| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Zahlen ≥ 1 | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Plausibilität (400), GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `BuchungRepository.count_aktive` |
-| Kurs löschen | Button «Löschen» + Bestätigung | DELETE /api/kurse/{id} (204) | `KursService.loeschen`: GR-6 Löschschutz (409) | `KursRepository.delete` (DELETE) |
+| Mitglied löschen | Button «Löschen» + Bestätigung | DELETE /api/mitglieder/{id} (204) | `MitgliedService.loeschen`: GR-6 nur ohne Buchungen (409) | `MitgliedRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
+| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Zahlen ≥ 1 | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Plausibilität (400), GR-4 Startzeit in der Zukunft, GR-3 nicht «nur Premium» bei Basic-Buchungen, GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `BuchungRepository.count_aktive` |
+| Kurs löschen | Button «Löschen» + Bestätigung | DELETE /api/kurse/{id} (204) | `KursService.loeschen`: GR-6 nur ohne Buchungen (409) | `KursRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
 | Kurse mit freien Plätzen anzeigen | `kurse.js`: Tabelle mit Auslastungsbalken (grün / orange / rot), Premium-Badge | GET /api/kurse, GET /api/kurse/{id} | `KursService.alle` / `_zu_dto`: GR-7 freie Plätze und Auslastung in % berechnen | `KursRepository.find_all` (nach Startzeit), `BuchungRepository.count_aktive_pro_kurs` (eine Abfrage mit GROUP BY) |
 | Kurs buchen | `buchungen.js`: Auswahl Mitglied und Kurs, Button «Buchen», Meldung des Servers | POST /api/buchungen (201); `BuchungRequest` | `BuchungService.buchen`: GR-4 nur zukünftige Kurse, GR-3 Premium, GR-2 keine Doppelbuchung, GR-1 Kapazität (409) | `BuchungRepository.find_aktive`, `count_aktive`, `save` (INSERT) |
 | Buchung stornieren | Button «Stornieren» + Bestätigung, nur bei `stornierbar`; vergangene Buchungen als «Vergangen» | DELETE /api/buchungen/{id} (200, gibt die Buchung mit neuem Status zurück) | `BuchungService.stornieren`: GR-4 bis 2 h vor Kursbeginn (409); idempotent. `zu_buchung_dto` berechnet `vergangen` und `stornierbar` | `BuchungRepository.save` (UPDATE Status → STORNIERT, Soft Delete) |
@@ -199,6 +199,8 @@ Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher
 - **Zentrale Fehlerübersetzung:** Statt in jedem Endpunkt eine `HTTPException` auszulösen, werden die fachlichen Exceptions einmal zentral in HTTP-Statuscodes übersetzt.
 - **Stornieren liefert die Buchung zurück:** Da die Buchung nicht gelöscht wird (Soft Delete), antwortet DELETE /api/buchungen/{id} mit 200 und der Buchung im Status STORNIERT. Ein wiederholter Aufruf hat keinen weiteren Effekt (idempotent).
 - **Zusätzlich umgesetzt:** Buchungsübersicht pro Mitglied im GUI, Anzeige stornierter Buchungen (`nur_aktive=false`) sowie eine Darstellung für schmale Bildschirme.
+- **Regeln auch beim Ändern und Löschen:** Nach einem Review im Team wurden GR-3, GR-4 und GR-6 so erweitert, dass sie sich nicht über das Ändern oder Löschen von Mitgliedern und Kursen umgehen lassen (z. B. Herabstufen eines Premium-Mitglieds mit Premium-Buchung oder Löschen eines vergangenen Kurses samt Buchungen).
+- **Automatisierte Tests:** Die Geschäftsregeln GR-1 bis GR-7 sind mit pytest-Tests im Ordner `tests/` abgesichert (Testdatenbank im Arbeitsspeicher, kein MySQL nötig).
 - **Geschäftsregeln nur auf dem Server:** Ausgebuchte oder Premium-Kurse werden in der Auswahl gekennzeichnet, aber nicht gesperrt. Ob gebucht werden darf, entscheidet ausschliesslich der Business Layer.
 
 ## 5 Reflexion
@@ -229,7 +231,10 @@ Die wichtigste Diskussion in der Konzeptphase betraf die Frage, wo welche Regel 
 | Claude (Anthropic) über Claude Code | Code-Review der Pull Requests zum Business Layer und Service Layer sowie Abgleich des Projekts mit den Unterrichtsunterlagen und den Projektvorgaben; Hinweise vom Team beurteilt, kein Code geändert | – |
 | Claude (Anthropic) über Claude Code | Umbau des Datenzugriffs auf das Repository Pattern nach Einheit 3 (Basisklasse `BaseRepository`, Umbenennung der Methoden) und Anpassung der Business Services; per Pull Request vom Team geprüft und übernommen | `app/persistence/repositories.py`, `app/business/services.py` |
 | Claude (Anthropic) über Claude Code | Umsetzung der Präsentationsschicht (HTML, CSS, JavaScript/jQuery); per Pull Request vom Team geprüft und übernommen | `static/index.html`, `static/css/main.css`, `static/js/*.js` |
-| Claude (Anthropic) über Claude Code | Automatisierte Tests der REST-Endpunkte und des GUI (Abläufe und Geschäftsregeln) vor dem Zusammenführen der Pull Requests | – (Tests nicht im Repository) |
+| Claude (Anthropic) über Claude Code | Automatisierte Tests der REST-Endpunkte und des GUI (Abläufe und Geschäftsregeln) vor dem Zusammenführen der Pull Requests | – (nicht im Repository) |
+| Claude (Anthropic) über Claude Code | Umstellung des MySQL-Treibers auf pymysql und Anleitung zur Einrichtung von MySQL | `requirements.txt`, `.env.example`, `README.md` |
+| Claude (Anthropic) über Claude Code | Berechnete Felder «vergangen» und «stornierbar» für Buchungen und deren Anzeige; per Pull Request vom Team geprüft und übernommen | `app/business/services.py`, `static/js/buchungen.js` |
+| Claude (Anthropic) über Claude Code | Schliessen von vier Lücken in der Geschäftslogik (GR-3, GR-4, GR-6), die ein Teammitglied im Review gefunden hat, und pytest-Tests für GR-1 bis GR-7; per Pull Request vom Team geprüft und übernommen | `app/business/services.py`, `app/business/exceptions.py`, `app/persistence/entities.py`, `tests/` |
 | Claude (Anthropic) über Claude Code | Aktualisierung der Projektbeschreibung auf den umgesetzten Stand; per Pull Request vom Team geprüft und übernommen | Kapitel 2.2 (Tabelle 1), 4.4, 4.5 (Tabelle 5) |
 | Playwright | Automatisierter Browser-Test des GUI (durch Claude Code ausgeführt) | – (nicht im Repository) |
 | Visual Studio Code | Entwicklungsumgebung | Programmcode |

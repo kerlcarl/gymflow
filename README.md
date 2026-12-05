@@ -14,6 +14,7 @@ app/web/                Web/REST Service Layer (FastAPI-Endpoints, Messages)
 app/business/           Business Service Layer (Geschäftslogik, DTOs)
 app/persistence/        Persistence Layer (SQLAlchemy-Entitäten, DB-Zugriff)
 static/                 Präsentationsschicht (HTML, CSS, JavaScript/jQuery)
+tests/                  pytest-Tests für die Geschäftsregeln GR-1 bis GR-7
 docs/                   Dokumentation
 ```
 
@@ -60,6 +61,15 @@ Häufige Fehler: `Access denied for user 'gymflow'` → Passwort in `.env` und i
 `Can't connect to MySQL server` → MySQL Server läuft nicht.
 
 In VS Code danach mit `Cmd/Ctrl+Shift+P` → «Python: Select Interpreter» die `.venv` auswählen.
+
+## Tests ausführen
+
+Die Geschäftsregeln GR-1 bis GR-7 sind mit pytest-Tests abgesichert (Ordner `tests/`).
+Jeder Test verwendet eine eigene Datenbank im Arbeitsspeicher; MySQL ist dafür nicht nötig.
+
+```bash
+pytest
+```
 
 ## Zusammenarbeit mit Git
 

@@ -2,9 +2,12 @@
 
 Hier werden die Geschäftsregeln umgesetzt:
     GR-1 Kapazität            GR-5 Mindestalter 16 / E-Mail eindeutig
-    GR-2 Keine Doppelbuchung  GR-6 Löschschutz bei aktiven Buchungen
+    GR-2 Keine Doppelbuchung  GR-6 Löschschutz (nur ohne Buchungen), Kapazität
     GR-3 Premium-Kurse        GR-7 Freie Plätze / Auslastung berechnen
-    GR-4 Zeitregeln (nur zukünftige Kurse, Stornierung bis 2 h vorher)
+    GR-4 Zeitregeln (Kurse starten in der Zukunft, Stornierung bis 2 h vorher)
+
+GR-3, GR-4 und GR-6 gelten nicht nur beim Buchen, sondern auch beim Ändern
+und Löschen von Mitgliedern und Kursen, damit sie nicht umgangen werden können.
 
 Aufbau jedes Service (Schaaf, 2026, Einheit 3):
 - bekommt die Session im Konstruktor (Constructor Injection)
@@ -24,12 +27,15 @@ from app.business.dtos import BuchungDTO, KursDaten, KursDTO, MitgliedDaten, Mit
 from app.business.exceptions import (
     DoppelbuchungError,
     EmailVergebenError,
-    HatAktiveBuchungenError,
+    BasicBuchungenVorhandenError,
+    HatBuchungenError,
     KapazitaetZuKleinError,
     KursAusgebuchtError,
     KursVorbeiError,
     NichtGefunden,
     NurPremiumError,
+    PremiumBuchungenVorhandenError,
+    StartzeitVergangenError,
     StornofristAbgelaufenError,
     UngueltigeEingabe,
     ZuJungError,
@@ -53,14 +59,6 @@ def berechne_alter(geburtsdatum: date, heute: date) -> int:
     if (heute.month, heute.day) < (geburtsdatum.month, geburtsdatum.day):
         alter -= 1
     return alter
-
-
-def hat_aktive_zukuenftige_buchung(buchungen: list[Buchung], jetzt: datetime) -> bool:
-    """GR-6: Gibt es eine aktive Buchung für einen Kurs, der noch nicht begonnen hat?"""
-    for buchung in buchungen:
-        if buchung.status == BuchungStatus.AKTIV and buchung.kurs.startzeit > jetzt:
-            return True
-    return False
 
 
 def ist_vergangen(kurs_startzeit: datetime, jetzt: datetime) -> bool:
@@ -143,6 +141,20 @@ class MitgliedService:
     def aendern(self, mitglied_id: int, daten: MitgliedDaten) -> MitgliedDTO:
         mitglied = self._laden(mitglied_id)
         abo_typ = self._pruefen(daten, mitglied_id=mitglied_id)
+
+        # GR-3 auch beim Ändern: Wer noch kommende Premium-Kurse gebucht hat,
+        # darf nicht auf Basic herabgestuft werden
+        if abo_typ == AboTyp.BASIC and mitglied.abo_typ == AboTyp.PREMIUM:
+            jetzt = datetime.now()
+            for buchung in mitglied.buchungen:
+                if (buchung.status == BuchungStatus.AKTIV
+                        and buchung.kurs.nur_premium
+                        and buchung.kurs.startzeit > jetzt):
+                    raise PremiumBuchungenVorhandenError(
+                        "Das Mitglied hat noch Buchungen für Premium-Kurse. "
+                        "Bitte diese zuerst stornieren."
+                    )
+
         mitglied.vorname = daten.vorname.strip()
         mitglied.nachname = daten.nachname.strip()
         mitglied.email = daten.email.strip().lower()
@@ -154,11 +166,12 @@ class MitgliedService:
 
     def loeschen(self, mitglied_id: int) -> None:
         mitglied = self._laden(mitglied_id)
-        # GR-6: nicht löschen, solange es noch aktive, zukünftige Buchungen gibt
-        if hat_aktive_zukuenftige_buchung(mitglied.buchungen, datetime.now()):
-            raise HatAktiveBuchungenError(
-                "Das Mitglied hat noch aktive Buchungen für kommende Kurse. "
-                "Bitte diese zuerst stornieren."
+        # GR-6: Löschen nur, wenn es nie eine Buchung gab (egal ob aktiv,
+        # storniert oder vergangen). So bleibt die Buchungshistorie erhalten.
+        if mitglied.buchungen:
+            raise HatBuchungenError(
+                "Das Mitglied hat Buchungen und kann deshalb nicht gelöscht werden. "
+                "Die Buchungshistorie bleibt erhalten."
             )
         self.mitglieder.delete(mitglied)
         self.db.commit()
@@ -214,6 +227,9 @@ class KursService:
 
     def erstellen(self, daten: KursDaten) -> KursDTO:
         self._pruefen(daten)
+        # GR-4: ein Kurs in der Vergangenheit wäre nie buchbar
+        if daten.startzeit <= datetime.now():
+            raise StartzeitVergangenError("Die Startzeit muss in der Zukunft liegen.")
         kurs = Kurs(
             titel=daten.titel.strip(),
             beschreibung=daten.beschreibung,
@@ -237,6 +253,21 @@ class KursService:
                 f"Es gibt bereits {aktive} aktive Buchungen. "
                 f"Die maximale Teilnehmendenzahl darf nicht kleiner sein."
             )
+        # GR-4: Eine neue Startzeit muss in der Zukunft liegen. Nur prüfen,
+        # wenn sie geändert wird, damit z. B. der Titel eines vergangenen
+        # Kurses noch korrigiert werden kann.
+        if daten.startzeit != kurs.startzeit and daten.startzeit <= datetime.now():
+            raise StartzeitVergangenError("Die Startzeit muss in der Zukunft liegen.")
+        # GR-3 auch beim Ändern: Kurs darf nicht «nur Premium» werden, solange
+        # Mitglieder ohne Premium-Abo aktiv angemeldet sind
+        if daten.nur_premium and not kurs.nur_premium:
+            for buchung in kurs.buchungen:
+                if (buchung.status == BuchungStatus.AKTIV
+                        and buchung.mitglied.abo_typ != AboTyp.PREMIUM):
+                    raise BasicBuchungenVorhandenError(
+                        "Für diesen Kurs sind Mitglieder ohne Premium-Abo angemeldet. "
+                        "Bitte diese Buchungen zuerst stornieren."
+                    )
         kurs.titel = daten.titel.strip()
         kurs.beschreibung = daten.beschreibung
         kurs.trainer = daten.trainer.strip()
@@ -250,10 +281,11 @@ class KursService:
 
     def loeschen(self, kurs_id: int) -> None:
         kurs = self._laden(kurs_id)
-        # GR-6: nicht löschen, solange es noch aktive Buchungen gibt und der Kurs noch kommt
-        if hat_aktive_zukuenftige_buchung(kurs.buchungen, datetime.now()):
-            raise HatAktiveBuchungenError(
-                "Der Kurs hat noch aktive Buchungen. Bitte diese zuerst stornieren."
+        # GR-6: Löschen nur, wenn es nie eine Buchung gab (Historie bleibt erhalten)
+        if kurs.buchungen:
+            raise HatBuchungenError(
+                "Der Kurs hat Buchungen und kann deshalb nicht gelöscht werden. "
+                "Die Buchungshistorie bleibt erhalten."
             )
         self.kurse.delete(kurs)
         self.db.commit()

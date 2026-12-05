@@ -39,12 +39,11 @@ class Mitglied(Base):
     abo_typ: Mapped[AboTyp] = mapped_column(Enum(AboTyp), nullable=False, default=AboTyp.BASIC)
     eintrittsdatum: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
 
-    # 1:n zu Buchung. cascade: wird ein Mitglied gelöscht, werden seine
-    # (alten oder stornierten) Buchungen mitgelöscht. Ob das Löschen
-    # überhaupt erlaubt ist (GR-6), entscheidet der Business Layer.
-    buchungen: Mapped[list["Buchung"]] = relationship(
-        back_populates="mitglied", cascade="all, delete-orphan"
-    )
+    # 1:n zu Buchung. Bewusst ohne cascade-Löschen: Buchungen werden nie
+    # mitgelöscht, damit die Historie erhalten bleibt. Mitglieder mit
+    # Buchungen lässt der Business Layer gar nicht löschen (GR-6); würde
+    # es trotzdem versucht, scheitert es an mitglied_id NOT NULL.
+    buchungen: Mapped[list["Buchung"]] = relationship(back_populates="mitglied")
 
     def __repr__(self) -> str:
         return f"<Mitglied {self.mitglied_id} {self.vorname} {self.nachname}>"
@@ -62,9 +61,8 @@ class Kurs(Base):
     max_teilnehmende: Mapped[int] = mapped_column(Integer, nullable=False)
     nur_premium: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
-    buchungen: Mapped[list["Buchung"]] = relationship(
-        back_populates="kurs", cascade="all, delete-orphan"
-    )
+    # 1:n zu Buchung, ebenfalls ohne cascade-Löschen (siehe Mitglied)
+    buchungen: Mapped[list["Buchung"]] = relationship(back_populates="kurs")
 
     def __repr__(self) -> str:
         return f"<Kurs {self.kurs_id} {self.titel} {self.startzeit:%d.%m.%Y %H:%M}>"
