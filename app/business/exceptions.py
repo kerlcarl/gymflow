@@ -42,6 +42,16 @@ class NurPremiumError(GeschaeftsregelVerletzt):
     code = "NUR_PREMIUM"
 
 
+# GR-3 gilt auch beim Ändern: Premium-Buchungen dürfen nicht nachträglich
+# ungültig werden (Herabstufen des Mitglieds oder Kurs neu nur Premium)
+class PremiumBuchungenVorhandenError(GeschaeftsregelVerletzt):
+    code = "HAT_PREMIUM_BUCHUNGEN"
+
+
+class BasicBuchungenVorhandenError(GeschaeftsregelVerletzt):
+    code = "HAT_BASIC_BUCHUNGEN"
+
+
 # GR-4 Zeitregeln
 class KursVorbeiError(GeschaeftsregelVerletzt):
     code = "KURS_VORBEI"
@@ -49,6 +59,10 @@ class KursVorbeiError(GeschaeftsregelVerletzt):
 
 class StornofristAbgelaufenError(GeschaeftsregelVerletzt):
     code = "STORNOFRIST_ABGELAUFEN"
+
+
+class StartzeitVergangenError(GeschaeftsregelVerletzt):
+    code = "STARTZEIT_VERGANGEN"
 
 
 # GR-5 Mitgliedsdaten
@@ -60,9 +74,10 @@ class EmailVergebenError(GeschaeftsregelVerletzt):
     code = "EMAIL_VERGEBEN"
 
 
-# GR-6 Löschschutz
-class HatAktiveBuchungenError(GeschaeftsregelVerletzt):
-    code = "HAT_AKTIVE_BUCHUNGEN"
+# GR-6 Löschschutz: Wer je gebucht hat bzw. gebucht wurde, wird nicht gelöscht,
+# damit die Buchungshistorie erhalten bleibt
+class HatBuchungenError(GeschaeftsregelVerletzt):
+    code = "HAT_BUCHUNGEN"
 
 
 class KapazitaetZuKleinError(GeschaeftsregelVerletzt):
