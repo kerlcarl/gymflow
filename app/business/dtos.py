@@ -84,3 +84,5 @@ class BuchungDTO:
     kurs_startzeit: datetime
     buchungszeit: datetime
     status: str  # "AKTIV" oder "STORNIERT"
+    vergangen: bool  # berechnet: Kurs hat schon begonnen
+    stornierbar: bool  # berechnet: aktiv und mehr als 2 h bis Kursbeginn (GR-4)

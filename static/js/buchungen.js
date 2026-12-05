@@ -92,18 +92,30 @@ function zeigeBuchungen(buchungen) {
     }
     buchungen.forEach(function (b) {
         const aktiv = b.status === "AKTIV";
+        // vergangen und stornierbar berechnet der Server (Business Layer);
+        // das Frontend zeigt nur an und kennt die Stornofrist nicht selbst.
+        let anzeige = "Storniert";
+        let klasse = "";
+        if (aktiv && b.vergangen) {
+            anzeige = "Vergangen";
+            klasse = "vergangen";
+        } else if (aktiv) {
+            anzeige = "Aktiv";
+            klasse = "aktiv";
+        }
         const $aktion = $("<td class='zeilen-aktionen'>");
-        if (aktiv) {
+        if (b.stornierbar) {
             $aktion.append(aktionsButton("Stornieren", "gefahr", function () { storniere(b); }));
+        } else if (aktiv && !b.vergangen) {
+            $aktion.append($("<small class='nebentext'>").text("Stornofrist abgelaufen"));
         }
         $("<tr>")
-            .toggleClass("storniert", !aktiv)
+            .toggleClass("storniert", !aktiv || b.vergangen)
             .append($("<td>").text(b.mitglied_name))
             .append($("<td>").text(b.kurs_titel))
             .append($("<td>").text(formatDatumZeit(b.kurs_startzeit)))
             .append($("<td>").text(formatDatumZeit(b.buchungszeit)))
-            .append($("<td>").append($("<span class='badge'>").addClass(aktiv ? "aktiv" : "")
-                .text(aktiv ? "Aktiv" : "Storniert")))
+            .append($("<td>").append($("<span class='badge'>").addClass(klasse).text(anzeige)))
             .append($aktion)
             .appendTo($tabelle);
     });
