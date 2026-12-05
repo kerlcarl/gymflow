@@ -146,6 +146,7 @@ tr.storniert td { color: var(--grau); }
 }
 .badge.premium { color: var(--premium); border-color: var(--premium); }
 .badge.aktiv { color: var(--erfolg); border-color: var(--erfolg); }
+.badge.vergangen { color: var(--grau); border-style: dashed; }
 
 .auslastung { min-width: 9rem; }
 .auslastung small { color: var(--grau); }

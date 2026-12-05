@@ -63,6 +63,16 @@ def hat_aktive_zukuenftige_buchung(buchungen: list[Buchung], jetzt: datetime) ->
     return False
 
 
+def ist_vergangen(kurs_startzeit: datetime, jetzt: datetime) -> bool:
+    """Hat der Kurs schon begonnen? Wird berechnet, nicht gespeichert."""
+    return kurs_startzeit <= jetzt
+
+
+def stornofrist_abgelaufen(kurs_startzeit: datetime, jetzt: datetime) -> bool:
+    """GR-4: Weniger als 2 Stunden bis Kursbeginn (oder schon vorbei)?"""
+    return kurs_startzeit - jetzt < STORNOFRIST
+
+
 def zu_mitglied_dto(mitglied: Mitglied) -> MitgliedDTO:
     """Entität -> DTO."""
     return MitgliedDTO(
@@ -78,7 +88,13 @@ def zu_mitglied_dto(mitglied: Mitglied) -> MitgliedDTO:
 
 
 def zu_buchung_dto(buchung: Buchung) -> BuchungDTO:
-    """Entität -> DTO."""
+    """Entität -> DTO.
+
+    vergangen und stornierbar werden bei jeder Abfrage berechnet und nicht
+    gespeichert (wie freie Plätze und Alter). So können sie nie veralten,
+    und das Frontend muss die Stornofrist (GR-4) nicht selbst kennen.
+    """
+    jetzt = datetime.now()
     return BuchungDTO(
         buchung_id=buchung.buchung_id,
         mitglied_id=buchung.mitglied_id,
@@ -88,6 +104,11 @@ def zu_buchung_dto(buchung: Buchung) -> BuchungDTO:
         kurs_startzeit=buchung.kurs.startzeit,
         buchungszeit=buchung.buchungszeit,
         status=buchung.status.value,
+        vergangen=ist_vergangen(buchung.kurs.startzeit, jetzt),
+        stornierbar=(
+            buchung.status == BuchungStatus.AKTIV
+            and not stornofrist_abgelaufen(buchung.kurs.startzeit, jetzt)
+        ),
     )
 
 
@@ -329,7 +350,7 @@ class BuchungService:
             return zu_buchung_dto(buchung)
 
         # GR-4: Stornierung nur bis 2 Stunden vor Kursbeginn
-        if buchung.kurs.startzeit - datetime.now() < STORNOFRIST:
+        if stornofrist_abgelaufen(buchung.kurs.startzeit, datetime.now()):
             raise StornofristAbgelaufenError(
                 "Eine Stornierung ist nur bis 2 Stunden vor Kursbeginn möglich."
             )

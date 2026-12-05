@@ -88,6 +88,8 @@ class BuchungResponse(BaseModel):
     kurs_startzeit: datetime
     buchungszeit: datetime
     status: str
+    vergangen: bool
+    stornierbar: bool
 
 
 # ---------------------------------------------------------------- Fehler
