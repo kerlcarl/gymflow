@@ -211,7 +211,15 @@ Die wichtigste Diskussion in der Konzeptphase betraf die Frage, wo welche Regel 
 
 ### 5.2 Reflexion nach der Umsetzung
 
-*Nach Projektabschluss ergänzen, z. B.: Was hat gut funktioniert, wo gab es Schwierigkeiten (z. B. SQLAlchemy-Beziehungen, AJAX-Fehlerbehandlung, Zusammenarbeit über Git)? Wurde die Schichtentrennung konsequent eingehalten? Welche Abweichungen vom Konzept gab es und warum? Was würden wir beim nächsten Projekt anders machen?*
+Die Aufteilung in Schichten hat uns die Zusammenarbeit erleichtert. Jede Schicht hat ihren eigenen Ordner, darum konnten wir parallel auf eigenen Branches arbeiten und die Änderungen über Pull Requests zusammenführen. Die Schichtentrennung haben wir eingehalten: Die Endpunkte enthalten keine Geschäftslogik, und der Business Layer greift nur über die Repositories auf die Datenbank zu.
+
+Schwieriger als erwartet war der Datenbankzugriff. Anfangs haben die Data-Access-Methoden selbst `commit()` aufgerufen. So konnte der Business Layer nicht bestimmen, wann eine Transaktion abgeschlossen ist. Wir haben deshalb auf `flush()` umgestellt und das `commit()` in die Services verschoben. Ausserdem löste das Laden von Listen für jeden Eintrag eine eigene Abfrage aus (N+1-Problem). Das haben wir mit `selectinload` und einer Zählung per `GROUP BY` behoben.
+
+Gegenüber dem Konzept gab es zwei Änderungen. Nach Einheit 3 haben wir den Datenzugriff auf das Repository Pattern umgebaut, und für MySQL verwenden wir wie im Skript `pymysql` statt `mysql-connector-python`. Beim Testen fiel uns ausserdem auf, dass das GUI bei vergangenen Kursen noch «Stornieren» anbot, obwohl der Server das ablehnt. Jetzt berechnet der Business Layer, ob eine Buchung stornierbar ist, und das Frontend zeigt das Ergebnis nur an.
+
+Einen Teil des Codes haben wir mit Claude Code erstellt (siehe Hilfsmittelverzeichnis). Das ging schnell. Dafür mussten wir den Code danach genau durchgehen, damit alle im Team jede Schicht erklären können.
+
+Eine Grenze bleibt: Buchen zwei Personen gleichzeitig den letzten Platz, kann ein Kurs überbucht werden, weil zwischen dem Zählen und dem Speichern nichts gesperrt wird. Beim nächsten Projekt würden wir die Aufgaben zu Beginn klarer verteilen und die Tests direkt ins Repository legen, statt sie nur vor dem Mergen laufen zu lassen.
 
 ## Literaturverzeichnis
 
