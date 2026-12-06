@@ -72,8 +72,8 @@
           <label>Titel <input name="titel" required maxlength="80"></label>
           <label>Trainer:in <input name="trainer" required maxlength="80"></label>
           <label>Startzeit <input name="startzeit" type="datetime-local" required></label>
-          <label>Dauer (Min.) <input name="dauer_min" type="number" min="1" required></label>
-          <label>Max. Teilnehmende <input name="max_teilnehmende" type="number" min="1" required></label>
+          <label>Dauer (Min.) <input name="dauer_min" type="number" min="1" max="300" required></label>
+          <label>Max. Teilnehmende <input name="max_teilnehmende" type="number" min="1" max="100" required></label>
           <label class="checkbox"><input name="nur_premium" type="checkbox"> Nur für Premium</label>
           <label class="breit">Beschreibung <textarea name="beschreibung" rows="2"></textarea></label>
         </div>

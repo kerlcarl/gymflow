@@ -15,7 +15,11 @@ Die Responses werden direkt aus den DTOs des Business Layers erzeugt
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# Obergrenzen, damit keine unrealistischen Werte gespeichert werden
+MAX_DAUER_MIN = 300  # ein Kurs dauert höchstens 5 Stunden
+MAX_TEILNEHMENDE = 100
 
 
 # ---------------------------------------------------------------- Mitglied
@@ -49,9 +53,23 @@ class KursRequest(BaseModel):
     beschreibung: str | None = None
     trainer: str = Field(min_length=1, max_length=80)
     startzeit: datetime
-    dauer_min: int = Field(gt=0)  # grösser als 0
-    max_teilnehmende: int = Field(gt=0)
+    dauer_min: int = Field(gt=0, le=MAX_DAUER_MIN)  # grösser als 0, höchstens 300
+    max_teilnehmende: int = Field(gt=0, le=MAX_TEILNEHMENDE)
     nur_premium: bool = False
+
+    @field_validator("startzeit")
+    @classmethod
+    def in_lokalzeit(cls, startzeit: datetime) -> datetime:
+        """Startzeit mit Zeitzone (z. B. "…Z" oder "…+01:00") in Lokalzeit umrechnen.
+
+        Die Anwendung rechnet überall mit Lokalzeit ohne Zeitzone (so schickt
+        sie auch das GUI). Eine Zeit mit Zeitzone lässt sich in Python nicht
+        mit einer ohne vergleichen, der Vergleich mit datetime.now() im
+        Business Layer würde sonst mit einem Fehler 500 abbrechen.
+        """
+        if startzeit.tzinfo is not None:
+            startzeit = startzeit.astimezone().replace(tzinfo=None)
+        return startzeit
 
 
 class KursResponse(BaseModel):

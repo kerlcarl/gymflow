@@ -45,6 +45,7 @@ from app.persistence.database import get_db
 from app.persistence.entities import AboTyp, Buchung, BuchungStatus, Kurs, Mitglied
 
 MINDESTALTER = 16  # GR-5
+HOECHSTALTER = 120  # Plausibilität: älter ist ein Tippfehler beim Geburtsdatum
 STORNOFRIST = timedelta(hours=2)  # GR-4
 
 
@@ -190,8 +191,14 @@ class MitgliedService:
         mitglied_id ist beim Ändern gesetzt, damit das Mitglied seine eigene
         E-Mail-Adresse behalten darf.
         """
+        alter = berechne_alter(daten.geburtsdatum, date.today())
+
+        # Plausibilität: ein Alter über 120 Jahre ist ein Eingabefehler
+        if alter > HOECHSTALTER:
+            raise UngueltigeEingabe("Das Geburtsdatum ist nicht plausibel (Alter über 120 Jahre).")
+
         # GR-5: Mindestalter
-        if berechne_alter(daten.geburtsdatum, date.today()) < MINDESTALTER:
+        if alter < MINDESTALTER:
             raise ZuJungError(f"Mitglieder müssen mindestens {MINDESTALTER} Jahre alt sein.")
 
         # GR-5: E-Mail eindeutig
