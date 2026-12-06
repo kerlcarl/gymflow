@@ -46,6 +46,8 @@ from app.persistence.entities import AboTyp, Buchung, BuchungStatus, Kurs, Mitgl
 
 MINDESTALTER = 16  # GR-5
 STORNOFRIST = timedelta(hours=2)  # GR-4
+ERLAUBTE_DAUERN_MIN = (30, 60, 90)  # Kursangebot: nur diese Kurslängen
+MAX_TEILNEHMENDE = 30  # grösste Kursgrösse, die das Studio anbietet
 
 
 # ======================================================================
@@ -299,10 +301,15 @@ class KursService:
         return kurs
 
     def _pruefen(self, daten: KursDaten) -> None:
-        if daten.dauer_min <= 0:
-            raise UngueltigeEingabe("Die Dauer muss grösser als 0 Minuten sein.")
-        if daten.max_teilnehmende <= 0:
-            raise UngueltigeEingabe("Die maximale Teilnehmendenzahl muss grösser als 0 sein.")
+        # Kursangebot des Studios. Das Formular bietet nur diese Werte an,
+        # verbindlich geprüft wird aber hier, weil sich der Browser umgehen lässt.
+        if daten.dauer_min not in ERLAUBTE_DAUERN_MIN:
+            *vorne, letzte = [str(d) for d in ERLAUBTE_DAUERN_MIN]
+            raise UngueltigeEingabe(f"Die Dauer muss {', '.join(vorne)} oder {letzte} Minuten betragen.")
+        if not 1 <= daten.max_teilnehmende <= MAX_TEILNEHMENDE:
+            raise UngueltigeEingabe(
+                f"Die maximale Teilnehmendenzahl muss zwischen 1 und {MAX_TEILNEHMENDE} liegen."
+            )
 
     def _zu_dto(self, kurs: Kurs, aktive: int | None = None) -> KursDTO:
         """Entität -> DTO, inklusive Kennzahlen (GR-7).

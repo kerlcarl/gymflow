@@ -1,5 +1,25 @@
 // Bereich «Kurse»: anzeigen (inkl. Auslastung), erfassen, ändern, löschen (CRUD).
 
+// Grösste Teilnehmendenzahl im Dropdown. Verbindlich prüft der Server
+// (MAX_TEILNEHMENDE in app/business/services.py); hier nur für die Auswahl.
+const MAX_TEILNEHMENDE = 30;
+
+// Füllt das Dropdown «Max. Teilnehmende» mit den Zahlen 1 bis MAX_TEILNEHMENDE
+function fuelleTeilnehmendeAuswahl() {
+    const $select = $("#kurs-form [name=max_teilnehmende]");
+    for (let i = 1; i <= MAX_TEILNEHMENDE; i++) {
+        $("<option>").val(i).text(i).appendTo($select);
+    }
+}
+
+// Setzt den Wert eines Dropdowns. Gibt es den Wert in der Liste nicht
+// (z. B. ein älterer Kurs mit 45 Minuten), bleibt «Bitte wählen» stehen,
+// damit nicht still ein anderer Wert gespeichert wird.
+function waehleWert($select, wert) {
+    const vorhanden = $select.find("option[value='" + wert + "']").length > 0;
+    $select.val(vorhanden ? String(wert) : "");
+}
+
 function ladeKurse() {
     API.kurse()
         .done(zeigeKurse)
@@ -65,8 +85,8 @@ function bearbeiteKurs(k) {
     $form.find("[name=titel]").val(k.titel);
     $form.find("[name=trainer]").val(k.trainer);
     $form.find("[name=startzeit]").val(k.startzeit.substring(0, 16));  // Format für datetime-local
-    $form.find("[name=dauer_min]").val(k.dauer_min);
-    $form.find("[name=max_teilnehmende]").val(k.max_teilnehmende);
+    waehleWert($form.find("[name=dauer_min]"), k.dauer_min);
+    waehleWert($form.find("[name=max_teilnehmende]"), k.max_teilnehmende);
     $form.find("[name=nur_premium]").prop("checked", k.nur_premium);
     $form.find("[name=beschreibung]").val(k.beschreibung || "");
     oeffneKursFormular("Kurs bearbeiten");
@@ -116,6 +136,7 @@ function loescheKurs(k) {
 
 $(document).ready(function () {
     Ansichten.kurse = ladeKurse;
+    fuelleTeilnehmendeAuswahl();
 
     $("#kurs-neu").on("click", function () {
         schliesseKursFormular();

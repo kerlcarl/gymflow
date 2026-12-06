@@ -23,6 +23,7 @@ from app.business.exceptions import (
     PremiumBuchungenVorhandenError,
     StartzeitVergangenError,
     StornofristAbgelaufenError,
+    UngueltigeEingabe,
     ZuJungError,
 )
 from app.business.services import BuchungService, KursService, MitgliedService
@@ -179,6 +180,20 @@ def test_gr4_titel_eines_vergangenen_kurses_aenderbar(db):
 
     neue_daten = kurs_daten(titel="Yoga (Korrektur)", startzeit=kurs.startzeit)
     assert KursService(db).aendern(kurs.kurs_id, neue_daten).titel == "Yoga (Korrektur)"
+
+
+# ---------------------------------------------------------------- Kursangebot
+
+def test_kurs_nur_mit_dauer_30_60_oder_90(db):
+    with pytest.raises(UngueltigeEingabe):
+        neuer_kurs(db, dauer_min=45)
+    assert neuer_kurs(db, dauer_min=90).dauer_min == 90
+
+
+def test_kurs_hoechstens_30_teilnehmende(db):
+    with pytest.raises(UngueltigeEingabe):
+        neuer_kurs(db, max_teilnehmende=31)
+    assert neuer_kurs(db, max_teilnehmende=30).max_teilnehmende == 30
 
 
 # ---------------------------------------------------------------- GR-5 Mitgliedsdaten
