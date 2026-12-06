@@ -93,6 +93,10 @@ class KursRepository(BaseRepository[Kurs]):
         """Alle Kurse, sortiert nach Startzeit."""
         return list(self.session.scalars(select(Kurs).order_by(Kurs.startzeit)))
 
+    def find_by_trainer(self, trainer: str) -> list[Kurs]:
+        """Alle Kurse einer Trainerin / eines Trainers (für GR-8)."""
+        return list(self.session.scalars(select(Kurs).where(Kurs.trainer == trainer)))
+
 
 class BuchungRepository(BaseRepository[Buchung]):
     model = Buchung

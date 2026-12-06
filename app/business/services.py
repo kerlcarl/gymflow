@@ -5,6 +5,7 @@ Hier werden die Geschäftsregeln umgesetzt:
     GR-2 Keine Doppelbuchung  GR-6 Löschschutz (nur ohne Buchungen), Kapazität
     GR-3 Premium-Kurse        GR-7 Freie Plätze / Auslastung berechnen
     GR-4 Zeitregeln (Kurse starten in der Zukunft, Stornierung bis 2 h vorher)
+    GR-8 Trainer-Verfügbarkeit (keine zwei Kurse gleichzeitig)
 
 GR-3, GR-4 und GR-6 gelten nicht nur beim Buchen, sondern auch beim Ändern
 und Löschen von Mitgliedern und Kursen, damit sie nicht umgangen werden können.
@@ -37,6 +38,7 @@ from app.business.exceptions import (
     PremiumBuchungenVorhandenError,
     StartzeitVergangenError,
     StornofristAbgelaufenError,
+    TrainerBelegtError,
     UngueltigeEingabe,
     ZuJungError,
 )
@@ -48,6 +50,16 @@ MINDESTALTER = 16  # GR-5
 STORNOFRIST = timedelta(hours=2)  # GR-4
 ERLAUBTE_DAUERN_MIN = (30, 60, 90)  # Kursangebot: nur diese Kurslängen
 MAX_TEILNEHMENDE = 30  # grösste Kursgrösse, die das Studio anbietet
+# Fixe Trainer:innen des Studios. Einzige Stelle mit den Namen: das Formular
+# holt die Liste über GET /api/trainer.
+TRAINER = (
+    "Nina Frei",
+    "Marco Huber",
+    "Lea Baumann",
+    "Jonas Brunner",
+    "Selin Aydin",
+    "David Steiner",
+)
 
 
 # ======================================================================
@@ -227,11 +239,17 @@ class KursService:
     def nach_id(self, kurs_id: int) -> KursDTO:
         return self._zu_dto(self._laden(kurs_id))
 
+    def trainer_liste(self) -> list[str]:
+        """Die fixen Trainer:innen des Studios (für das Dropdown im Formular)."""
+        return list(TRAINER)
+
     def erstellen(self, daten: KursDaten) -> KursDTO:
         self._pruefen(daten)
         # GR-4: ein Kurs in der Vergangenheit wäre nie buchbar
         if daten.startzeit <= datetime.now():
             raise StartzeitVergangenError("Die Startzeit muss in der Zukunft liegen.")
+        # GR-8: Trainer:in darf zu dieser Zeit keinen anderen Kurs leiten
+        self._pruefe_trainer_frei(daten)
         kurs = Kurs(
             titel=daten.titel.strip(),
             beschreibung=daten.beschreibung,
@@ -260,6 +278,10 @@ class KursService:
         # Kurses noch korrigiert werden kann.
         if daten.startzeit != kurs.startzeit and daten.startzeit <= datetime.now():
             raise StartzeitVergangenError("Die Startzeit muss in der Zukunft liegen.")
+        # GR-8: nur prüfen, wenn sich Trainer:in, Startzeit oder Dauer ändern
+        if (daten.trainer.strip() != kurs.trainer or daten.startzeit != kurs.startzeit
+                or daten.dauer_min != kurs.dauer_min):
+            self._pruefe_trainer_frei(daten, ausser_kurs_id=kurs_id)
         # GR-3 auch beim Ändern: Kurs darf nicht «nur Premium» werden, solange
         # Mitglieder ohne Premium-Abo aktiv angemeldet sind
         if daten.nur_premium and not kurs.nur_premium:
@@ -310,6 +332,29 @@ class KursService:
             raise UngueltigeEingabe(
                 f"Die maximale Teilnehmendenzahl muss zwischen 1 und {MAX_TEILNEHMENDE} liegen."
             )
+        if daten.trainer.strip() not in TRAINER:
+            raise UngueltigeEingabe("Bitte eine Trainerin oder einen Trainer aus der Liste wählen.")
+
+    def _pruefe_trainer_frei(self, daten: KursDaten, ausser_kurs_id: int | None = None) -> None:
+        """GR-8: Eine Trainerin / ein Trainer kann nicht zwei Kurse leiten,
+        die sich zeitlich überschneiden.
+
+        Zwei Kurse überschneiden sich, wenn der eine beginnt, bevor der andere
+        endet, und umgekehrt. Kurse direkt nacheinander (Ende = Beginn) sind erlaubt.
+        ausser_kurs_id: beim Ändern den Kurs selbst nicht mit sich vergleichen.
+        """
+        beginn = daten.startzeit
+        ende = beginn + timedelta(minutes=daten.dauer_min)
+        for anderer in self.kurse.find_by_trainer(daten.trainer.strip()):
+            if anderer.kurs_id == ausser_kurs_id:
+                continue
+            anderes_ende = anderer.startzeit + timedelta(minutes=anderer.dauer_min)
+            if beginn < anderes_ende and anderer.startzeit < ende:
+                raise TrainerBelegtError(
+                    f"{daten.trainer.strip()} leitet bereits «{anderer.titel}» am "
+                    f"{anderer.startzeit:%d.%m.%Y} von {anderer.startzeit:%H:%M} "
+                    f"bis {anderes_ende:%H:%M} Uhr."
+                )
 
     def _zu_dto(self, kurs: Kurs, aktive: int | None = None) -> KursDTO:
         """Entität -> DTO, inklusive Kennzahlen (GR-7).

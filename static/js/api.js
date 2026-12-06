@@ -45,6 +45,9 @@ const API = {
     kurse: function () {
         return $.getJSON("/api/kurse");
     },
+    trainer: function () {
+        return $.getJSON("/api/trainer");
+    },
     kurs: function (id) {
         return $.getJSON("/api/kurse/" + id);
     },

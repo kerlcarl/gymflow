@@ -101,6 +101,12 @@ def buchungen_eines_mitglieds(mitglied_id: int, service: BuchungSvc) -> list[Buc
 # Kurse
 # ======================================================================
 
+@router.get("/trainer", tags=["Kurse"])
+def trainer_auflisten(service: KursSvc) -> list[str]:
+    """Die fixen Trainer:innen des Studios (Auswahl im Kursformular)."""
+    return service.trainer_liste()
+
+
 @router.get("/kurse", tags=["Kurse"])
 def kurse_auflisten(service: KursSvc) -> list[KursResponse]:
     """Alle Kurse inkl. freier Plätze und Auslastung (GR-7)."""

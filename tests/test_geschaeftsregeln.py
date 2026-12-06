@@ -23,6 +23,7 @@ from app.business.exceptions import (
     PremiumBuchungenVorhandenError,
     StartzeitVergangenError,
     StornofristAbgelaufenError,
+    TrainerBelegtError,
     UngueltigeEingabe,
     ZuJungError,
 )
@@ -194,6 +195,59 @@ def test_kurs_hoechstens_30_teilnehmende(db):
     with pytest.raises(UngueltigeEingabe):
         neuer_kurs(db, max_teilnehmende=31)
     assert neuer_kurs(db, max_teilnehmende=30).max_teilnehmende == 30
+
+
+def test_trainer_muss_aus_der_liste_sein(db):
+    with pytest.raises(UngueltigeEingabe):
+        neuer_kurs(db, trainer="Carl Klein")
+    assert "Nina Frei" in KursService(db).trainer_liste()
+
+
+# ---------------------------------------------------------------- GR-8 Trainer-Verfügbarkeit
+
+BEGINN = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=5)
+
+
+def test_gr8_trainer_kann_nicht_zwei_kurse_gleichzeitig_leiten(db):
+    neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN, dauer_min=60)
+
+    with pytest.raises(TrainerBelegtError):
+        neuer_kurs(db, titel="Yoga Basic", trainer="Nina Frei", startzeit=BEGINN, dauer_min=90)
+
+
+def test_gr8_teilweise_ueberschneidung_wird_erkannt(db):
+    neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN, dauer_min=60)
+
+    with pytest.raises(TrainerBelegtError):  # 10:30 liegt mitten im Kurs 10:00–11:00
+        neuer_kurs(db, titel="Pilates", trainer="Nina Frei", startzeit=BEGINN + timedelta(minutes=30))
+
+
+def test_gr8_kurse_direkt_nacheinander_erlaubt(db):
+    neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN, dauer_min=60)
+
+    danach = neuer_kurs(db, titel="Pilates", trainer="Nina Frei", startzeit=BEGINN + timedelta(minutes=60))
+    assert danach.trainer == "Nina Frei"
+
+
+def test_gr8_anderer_trainer_zur_selben_zeit_erlaubt(db):
+    neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN)
+
+    assert neuer_kurs(db, titel="Spinning", trainer="Marco Huber", startzeit=BEGINN).trainer == "Marco Huber"
+
+
+def test_gr8_verschieben_in_belegte_zeit_wird_abgelehnt(db):
+    neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN)
+    pilates = neuer_kurs(db, titel="Pilates", trainer="Nina Frei", startzeit=BEGINN + timedelta(hours=3))
+
+    with pytest.raises(TrainerBelegtError):
+        KursService(db).aendern(pilates.kurs_id, kurs_daten(titel="Pilates", startzeit=BEGINN))
+
+
+def test_gr8_kurs_kollidiert_nicht_mit_sich_selbst(db):
+    yoga = neuer_kurs(db, titel="Yoga", trainer="Nina Frei", startzeit=BEGINN, dauer_min=60)
+
+    geaendert = KursService(db).aendern(yoga.kurs_id, kurs_daten(titel="Yoga", startzeit=BEGINN, dauer_min=90))
+    assert geaendert.dauer_min == 90
 
 
 # ---------------------------------------------------------------- GR-5 Mitgliedsdaten
