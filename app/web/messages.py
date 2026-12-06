@@ -17,10 +17,19 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# Für alle Requests: Leerzeichen am Anfang und Ende von Texten entfernen,
+# BEVOR min_length geprüft wird. Sonst gilt "   " als 3 Zeichen lang, besteht
+# min_length=1 und wird nach dem strip() im Business Layer als leerer Text ""
+# gespeichert. nullable=False in der Datenbank hilft hier nicht, weil "" ein
+# Wert ist und nicht NULL.
+LEERZEICHEN_ENTFERNEN = ConfigDict(str_strip_whitespace=True)
+
 
 # ---------------------------------------------------------------- Mitglied
 
 class MitgliedRequest(BaseModel):
+    model_config = LEERZEICHEN_ENTFERNEN
+
     vorname: str = Field(min_length=1, max_length=50)
     nachname: str = Field(min_length=1, max_length=50)
     # einfache Formatprüfung: etwas@etwas.etwas
@@ -45,6 +54,8 @@ class MitgliedResponse(BaseModel):
 # ---------------------------------------------------------------- Kurs
 
 class KursRequest(BaseModel):
+    model_config = LEERZEICHEN_ENTFERNEN
+
     titel: str = Field(min_length=1, max_length=80)
     beschreibung: str | None = None
     trainer: str = Field(min_length=1, max_length=80)
