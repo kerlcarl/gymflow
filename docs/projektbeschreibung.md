@@ -92,8 +92,8 @@ Für die Umsetzung wird die m:n-Beziehung in eine eigene Tabelle bzw. Entitätsk
 |  | beschreibung | TEXT | optional |
 |  | trainer | VARCHAR(80) | Name der Kursleitung |
 |  | startzeit | DATETIME | Datum und Uhrzeit des Kurses |
-|  | dauer_min | INT | > 0 |
-|  | max_teilnehmende | INT | > 0, Kapazität (GR-1) |
+|  | dauer_min | INT | 30, 60 oder 90 (Kursangebot) |
+|  | max_teilnehmende | INT | 1 bis 30, Kapazität (GR-1) |
 |  | nur_premium | BOOLEAN | Default: false (GR-3) |
 | Buchung | buchung_id | INT | PK, Auto-Increment |
 |  | mitglied_id | INT | FK → Mitglied |
@@ -182,7 +182,7 @@ Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher
 | Mitglied erfassen / ändern | `mitglieder.js`: Formular, Pflichtfelder und E-Mail-Format per HTML5 | POST /api/mitglieder (201), PUT /api/mitglieder/{id}; `MitgliedRequest` prüft Länge, E-Mail-Muster, Abo-Typ (sonst 422) | `MitgliedService.erstellen` / `aendern`: GR-5 Mindestalter 16 und E-Mail eindeutig, GR-3 kein Herabstufen bei Premium-Buchungen (409) | `MitgliedRepository.find_by_email`, `save` (INSERT / UPDATE); UNIQUE-Constraint auf `email` |
 | Mitglieder anzeigen / suchen | `mitglieder.js`: Tabelle, Suchfeld | GET /api/mitglieder?suche=…, GET /api/mitglieder/{id} (404) | `MitgliedService.alle` / `nach_id`: Alter berechnen, Entität → DTO | `MitgliedRepository.find_all` (Suche mit ILIKE, sortiert), `find_by_id` |
 | Mitglied löschen | Button «Löschen» + Bestätigung | DELETE /api/mitglieder/{id} (204) | `MitgliedService.loeschen`: GR-6 nur ohne Buchungen (409) | `MitgliedRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
-| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Zahlen ≥ 1 | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Plausibilität (400), GR-4 Startzeit in der Zukunft, GR-3 nicht «nur Premium» bei Basic-Buchungen, GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `BuchungRepository.count_aktive` |
+| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Dropdowns für Dauer (30/60/90 Min.) und max. Teilnehmende (1–30) | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Kursangebot Dauer 30/60/90 Min. und 1–30 Teilnehmende (400), GR-4 Startzeit in der Zukunft, GR-3 nicht «nur Premium» bei Basic-Buchungen, GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `BuchungRepository.count_aktive` |
 | Kurs löschen | Button «Löschen» + Bestätigung | DELETE /api/kurse/{id} (204) | `KursService.loeschen`: GR-6 nur ohne Buchungen (409) | `KursRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
 | Kurse mit freien Plätzen anzeigen | `kurse.js`: Tabelle mit Auslastungsbalken (grün / orange / rot), Premium-Badge | GET /api/kurse, GET /api/kurse/{id} | `KursService.alle` / `_zu_dto`: GR-7 freie Plätze und Auslastung in % berechnen | `KursRepository.find_all` (nach Startzeit), `BuchungRepository.count_aktive_pro_kurs` (eine Abfrage mit GROUP BY) |
 | Kurs buchen | `buchungen.js`: Auswahl Mitglied und Kurs, Button «Buchen», Meldung des Servers | POST /api/buchungen (201); `BuchungRequest` | `BuchungService.buchen`: GR-4 nur zukünftige Kurse, GR-3 Premium, GR-2 keine Doppelbuchung, GR-1 Kapazität (409) | `BuchungRepository.find_aktive`, `count_aktive`, `save` (INSERT) |

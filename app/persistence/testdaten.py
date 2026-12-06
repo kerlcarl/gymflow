@@ -28,7 +28,7 @@ def testdaten_einfuegen(db: Session) -> None:
     yoga = Kurs(titel="Yoga Flow", trainer="Nina Frei", startzeit=morgen + timedelta(hours=18),
                 dauer_min=60, max_teilnehmende=12, beschreibung="Ruhiges Vinyasa für alle Levels")
     spinning = Kurs(titel="Spinning", trainer="Marco Huber", startzeit=morgen + timedelta(days=1, hours=7),
-                    dauer_min=45, max_teilnehmende=2)
+                    dauer_min=60, max_teilnehmende=2)
     hiit = Kurs(titel="HIIT Premium", trainer="Lea Baumann", startzeit=morgen + timedelta(days=2, hours=19),
                 dauer_min=30, max_teilnehmende=8, nur_premium=True)
 
