@@ -17,10 +17,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-# Obergrenzen, damit keine unrealistischen Werte gespeichert werden
-MAX_DAUER_MIN = 300  # ein Kurs dauert höchstens 5 Stunden
-MAX_TEILNEHMENDE = 100
-
 
 # ---------------------------------------------------------------- Mitglied
 
@@ -53,8 +49,9 @@ class KursRequest(BaseModel):
     beschreibung: str | None = None
     trainer: str = Field(min_length=1, max_length=80)
     startzeit: datetime
-    dauer_min: int = Field(gt=0, le=MAX_DAUER_MIN)  # grösser als 0, höchstens 300
-    max_teilnehmende: int = Field(gt=0, le=MAX_TEILNEHMENDE)
+    # erlaubte Werte (30/60/90 Min., 1 bis 30 Plätze) prüft der Business Layer
+    dauer_min: int = Field(gt=0)  # grösser als 0
+    max_teilnehmende: int = Field(gt=0)
     nur_premium: bool = False
 
     @field_validator("startzeit")

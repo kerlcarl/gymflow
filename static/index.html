@@ -72,8 +72,20 @@
           <label>Titel <input name="titel" required maxlength="80"></label>
           <label>Trainer:in <input name="trainer" required maxlength="80"></label>
           <label>Startzeit <input name="startzeit" type="datetime-local" required></label>
-          <label>Dauer (Min.) <input name="dauer_min" type="number" min="1" max="300" required></label>
-          <label>Max. Teilnehmende <input name="max_teilnehmende" type="number" min="1" max="100" required></label>
+          <label>Dauer
+            <select name="dauer_min" required>
+              <option value="">Bitte wählen</option>
+              <option value="30">30 Min.</option>
+              <option value="60">60 Min.</option>
+              <option value="90">90 Min.</option>
+            </select>
+          </label>
+          <label>Max. Teilnehmende
+            <!-- Optionen 1 bis 30 erzeugt kurse.js beim Laden der Seite -->
+            <select name="max_teilnehmende" required>
+              <option value="">Bitte wählen</option>
+            </select>
+          </label>
           <label class="checkbox"><input name="nur_premium" type="checkbox"> Nur für Premium</label>
           <label class="breit">Beschreibung <textarea name="beschreibung" rows="2"></textarea></label>
         </div>

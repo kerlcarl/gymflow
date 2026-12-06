@@ -1,15 +1,13 @@
 """Tests für die Prüfung der Eingaben (Messages im Service Layer, Plausibilität).
 
 Die Messages (Pydantic) werden hier direkt erzeugt, so wie FastAPI es mit dem
-JSON eines Requests tut. Ungültige Werte führen zu einem ValidationError,
-den FastAPI als Antwort 422 an den Client schickt.
+JSON eines Requests tut.
 
 Ausführen im Projektordner mit:  pytest
 """
 from datetime import date, datetime, timezone
 
 import pytest
-from pydantic import ValidationError
 
 from app.business.exceptions import UngueltigeEingabe
 from app.business.services import MitgliedService
@@ -39,24 +37,6 @@ def test_startzeit_mit_zeitzone_wird_in_lokalzeit_umgerechnet():
     assert kurs.startzeit == erwartet
     # ohne Zeitzone, damit der Vergleich mit datetime.now() funktioniert
     assert kurs.startzeit.tzinfo is None
-
-
-# ---------------------------------------------------------------- Obergrenzen Kurs
-
-def test_kurs_mit_zu_langer_dauer_wird_abgelehnt():
-    with pytest.raises(ValidationError):
-        KursRequest(**kurs_json(dauer_min=301))
-
-
-def test_kurs_mit_zu_vielen_plaetzen_wird_abgelehnt():
-    with pytest.raises(ValidationError):
-        KursRequest(**kurs_json(max_teilnehmende=101))
-
-
-def test_kurs_an_den_obergrenzen_ist_gueltig():
-    kurs = KursRequest(**kurs_json(dauer_min=300, max_teilnehmende=100))
-    assert kurs.dauer_min == 300
-    assert kurs.max_teilnehmende == 100
 
 
 # ---------------------------------------------------------------- Höchstalter Mitglied
