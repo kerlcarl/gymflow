@@ -385,6 +385,7 @@ class KursService:
             aktive_buchungen=aktive,
             freie_plaetze=freie_plaetze,
             auslastung_prozent=auslastung,
+            vergangen=ist_vergangen(kurs.startzeit, datetime.now()),
         )
 
 

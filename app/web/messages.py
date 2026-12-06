@@ -94,6 +94,7 @@ class KursResponse(BaseModel):
     aktive_buchungen: int
     freie_plaetze: int
     auslastung_prozent: int
+    vergangen: bool
 
 
 # ---------------------------------------------------------------- Buchung

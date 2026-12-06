@@ -13,14 +13,27 @@ function zeigeMeldung(text, art) {
     // art: "erfolg" oder "fehler"
     clearTimeout(meldungTimer);
     $("#meldung")
-        .text(text)
+        .empty()
+        .append($("<span>").text(text))
+        .append($("<button type='button' class='meldung-schliessen' aria-label='Meldung schliessen'>").text("×"))
         .removeClass("erfolg fehler")
         .addClass(art)
         .prop("hidden", false);
-    meldungTimer = setTimeout(function () {
-        $("#meldung").prop("hidden", true);
-    }, art === "fehler" ? 8000 : 4000);
+    // Erfolgsmeldungen verschwinden von selbst. Fehlermeldungen bleiben stehen,
+    // bis man sie wegklickt, damit man sie nicht verpasst.
+    if (art === "erfolg") {
+        meldungTimer = setTimeout(schliesseMeldung, 4000);
+    }
 }
+
+function schliesseMeldung() {
+    clearTimeout(meldungTimer);
+    $("#meldung").prop("hidden", true);
+}
+
+// Klick auf das × schliesst die Meldung (der Knopf wird bei jeder Meldung neu erzeugt,
+// darum wird der Klick auf dem festen Element #meldung abgefangen)
+$(document).on("click", "#meldung .meldung-schliessen", schliesseMeldung);
 
 function zeigeErfolg(text) {
     zeigeMeldung(text, "erfolg");

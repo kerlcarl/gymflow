@@ -27,9 +27,12 @@ function mitgliedText(m) {
 }
 
 function kursText(k) {
-    const plaetze = k.freie_plaetze === 0 ? "ausgebucht" : k.freie_plaetze + " frei";
+    let zusatz = k.freie_plaetze === 0 ? "ausgebucht" : k.freie_plaetze + " frei";
+    if (k.vergangen) {
+        zusatz = "vorbei";
+    }
     return formatDatumZeit(k.startzeit) + " · " + k.titel +
-        (k.nur_premium ? " (nur Premium)" : "") + " · " + plaetze;
+        (k.nur_premium ? " (nur Premium)" : "") + " · " + zusatz;
 }
 
 // Füllt ein <select> mit Optionen und behält die bisherige Auswahl, falls möglich
@@ -48,7 +51,10 @@ function fuelleAuswahl(mitglieder, kurse) {
     alleMitglieder = mitglieder;
     alleKurse = kurse;
     fuelleSelect($("#buchung-mitglied"), mitglieder, "mitglied_id", mitgliedText);
-    fuelleSelect($("#buchung-kurs"), kurse, "kurs_id", kursText);
+    // Zum Buchen nur kommende Kurse anbieten. «vergangen» berechnet der Server
+    // (Business Layer). Volle Kurse bleiben drin und zeigen «ausgebucht».
+    const kommendeKurse = kurse.filter(function (k) { return !k.vergangen; });
+    fuelleSelect($("#buchung-kurs"), kommendeKurse, "kurs_id", kursText);
 
     if (gewuenschteAuswahl) {
         $("#uebersicht-art").val(gewuenschteAuswahl.art);
