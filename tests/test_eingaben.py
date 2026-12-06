@@ -8,10 +8,11 @@ Ausführen im Projektordner mit:  pytest
 from datetime import date, datetime, timezone
 
 import pytest
+from pydantic import ValidationError
 
 from app.business.exceptions import UngueltigeEingabe
 from app.business.services import MitgliedService
-from app.web.messages import KursRequest
+from app.web.messages import KursRequest, MitgliedRequest
 from tests.conftest import mitglied_daten
 
 
@@ -21,6 +22,34 @@ def kurs_json(**aenderungen) -> dict:
                  dauer_min=60, max_teilnehmende=10)
     werte.update(aenderungen)
     return werte
+
+
+def mitglied_json(**aenderungen) -> dict:
+    """Gültiges JSON für ein Mitglied, wie es das GUI schickt."""
+    werte = dict(vorname="Anna", nachname="Meier", email="anna@example.ch",
+                 geburtsdatum="1998-04-12", abo_typ="BASIC")
+    werte.update(aenderungen)
+    return werte
+
+
+# ---------------------------------------------------------------- Nur Leerzeichen
+# FastAPI antwortet auf einen ValidationError mit 422.
+
+@pytest.mark.parametrize("feld", ["vorname", "nachname"])
+def test_mitglied_name_nur_aus_leerzeichen_wird_abgelehnt(feld):
+    with pytest.raises(ValidationError):
+        MitgliedRequest(**mitglied_json(**{feld: "   "}))
+
+
+def test_kurstitel_nur_aus_leerzeichen_wird_abgelehnt():
+    with pytest.raises(ValidationError):
+        KursRequest(**kurs_json(titel="   "))
+
+
+def test_leerzeichen_am_rand_werden_entfernt():
+    mitglied = MitgliedRequest(**mitglied_json(vorname="  Anna ", email=" anna@example.ch "))
+    assert mitglied.vorname == "Anna"
+    assert mitglied.email == "anna@example.ch"
 
 
 # ---------------------------------------------------------------- Startzeit mit Zeitzone
