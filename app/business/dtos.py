@@ -69,6 +69,7 @@ class KursDTO:
     aktive_buchungen: int  # GR-7, berechnet
     freie_plaetze: int  # GR-7, berechnet
     auslastung_prozent: int  # GR-7, berechnet
+    vergangen: bool  # berechnet: Kurs hat schon begonnen (nicht mehr buchbar, GR-4)
 
 
 # ---------------------------------------------------------------- Buchung

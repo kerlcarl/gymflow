@@ -318,6 +318,17 @@ def test_gr7_freie_plaetze_und_auslastung(db):
     assert ergebnis.auslastung_prozent == 25
 
 
+def test_kurs_vergangen_wird_berechnet(db):
+    anna = neues_mitglied(db)
+    gestern = vergangener_kurs_mit_buchung(db, anna.mitglied_id)
+    kommend = neuer_kurs(db)
+
+    assert KursService(db).nach_id(gestern.kurs_id).vergangen is True
+    assert KursService(db).nach_id(kommend.kurs_id).vergangen is False
+    # auch in der Kursliste (eigener Weg über count_aktive_pro_kurs)
+    assert {k.titel: k.vergangen for k in KursService(db).alle()} == {"Gestern": True, "Yoga": False}
+
+
 def test_vergangene_buchung_wird_als_vergangen_markiert(db):
     anna = neues_mitglied(db)
     vergangener_kurs_mit_buchung(db, anna.mitglied_id)

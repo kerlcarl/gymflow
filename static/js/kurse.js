@@ -65,10 +65,14 @@ function zeigeKurse(kurse) {
         if (k.nur_premium) {
             $titel.append(" ").append($("<span class='badge premium'>").text("Premium"));
         }
+        if (k.vergangen) {
+            $titel.append(" ").append($("<span class='badge vergangen'>").text("Vorbei"));
+        }
         if (k.beschreibung) {
             $titel.append($("<div class='nebentext'>").text(k.beschreibung));
         }
         $("<tr>")
+            .toggleClass("vergangen", k.vergangen)
             .append($("<td>").text(formatDatumZeit(k.startzeit)))
             .append($titel)
             .append($("<td>").text(k.trainer))
