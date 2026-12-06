@@ -39,7 +39,7 @@ def mitglied_daten(**aenderungen) -> MitgliedDaten:
 
 def kurs_daten(**aenderungen) -> KursDaten:
     """Gültige Eingabedaten für einen Kurs in drei Tagen."""
-    werte = dict(titel="Yoga", trainer="Nina", startzeit=datetime.now() + timedelta(days=3),
+    werte = dict(titel="Yoga", trainer="Nina Frei", startzeit=datetime.now() + timedelta(days=3),
                  dauer_min=60, max_teilnehmende=10, nur_premium=False)
     werte.update(aenderungen)
     return KursDaten(**werte)

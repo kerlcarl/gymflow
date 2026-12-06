@@ -65,6 +65,11 @@ class StartzeitVergangenError(GeschaeftsregelVerletzt):
     code = "STARTZEIT_VERGANGEN"
 
 
+# GR-8 Trainer-Verfügbarkeit
+class TrainerBelegtError(GeschaeftsregelVerletzt):
+    code = "TRAINER_BELEGT"
+
+
 # GR-5 Mitgliedsdaten
 class ZuJungError(GeschaeftsregelVerletzt):
     code = "ZU_JUNG"

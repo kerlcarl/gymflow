@@ -70,7 +70,12 @@
         <input type="hidden" name="kurs_id">
         <div class="felder">
           <label>Titel <input name="titel" required maxlength="80"></label>
-          <label>Trainer:in <input name="trainer" required maxlength="80"></label>
+          <label>Trainer:in
+            <!-- Namen lädt kurse.js vom Server (GET /api/trainer) -->
+            <select name="trainer" required>
+              <option value="">Bitte wählen</option>
+            </select>
+          </label>
           <label>Startzeit <input name="startzeit" type="datetime-local" required></label>
           <label>Dauer
             <select name="dauer_min" required>

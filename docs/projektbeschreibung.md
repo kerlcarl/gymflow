@@ -90,7 +90,7 @@ Für die Umsetzung wird die m:n-Beziehung in eine eigene Tabelle bzw. Entitätsk
 | Kurs | kurs_id | INT | PK, Auto-Increment |
 |  | titel | VARCHAR(80) | z. B. «Yoga Flow» |
 |  | beschreibung | TEXT | optional |
-|  | trainer | VARCHAR(80) | Name der Kursleitung |
+|  | trainer | VARCHAR(80) | Name der Kursleitung, aus der festen Trainerliste (GR-8) |
 |  | startzeit | DATETIME | Datum und Uhrzeit des Kurses |
 |  | dauer_min | INT | 30, 60 oder 90 (Kursangebot) |
 |  | max_teilnehmende | INT | 1 bis 30, Kapazität (GR-1) |
@@ -112,7 +112,7 @@ In SQLAlchemy werden die Beziehungen über `relationship()` abgebildet: `Mitglie
 - **Stornierung als Statuswechsel (Soft Delete):** Eine stornierte Buchung wird nicht gelöscht, sondern auf STORNIERT gesetzt. Dadurch bleibt die Historie erhalten und spätere Auswertungen (z. B. Stornoquote) sind möglich. Konsequent dazu werden Buchungen auch nie mitgelöscht: Mitglieder und Kurse mit Buchungen können nicht gelöscht werden (GR-6), und die Beziehungen in SQLAlchemy sind bewusst ohne Lösch-Kaskade definiert.
 - **Keine UNIQUE-Regel auf (mitglied_id, kurs_id):** Nach einer Stornierung soll ein Mitglied denselben Kurs erneut buchen können. Doppelbuchungen werden deshalb nicht in der Datenbank, sondern im Business Layer verhindert (GR-2), der den Status berücksichtigt.
 - **Keine Speicherung abgeleiteter Werte:** Freie Plätze, Auslastung und Alter werden zur Laufzeit berechnet und nicht gespeichert, ebenso ob eine Buchung vergangen oder noch stornierbar ist. Der Status einer Buchung hält nur fest, ob sie gilt (AKTIV) oder storniert wurde (STORNIERT). So entstehen keine Redundanzen und Inkonsistenzen.
-- **Bewusst begrenzter Umfang:** Trainer:innen werden als Attribut des Kurses geführt und der Abo-Typ als Aufzählung (ENUM). Beides könnte später zu eigenen Entitäten ausgebaut werden, ist für den Projektumfang aber nicht nötig.
+- **Bewusst begrenzter Umfang:** Trainer:innen werden als Attribut des Kurses geführt und der Abo-Typ als Aufzählung (ENUM). Die Trainer:innen stammen aus einer festen Liste im Business Layer (Nina Frei, Marco Huber, Lea Baumann, Jonas Brunner, Selin Aydin, David Steiner), die das Formular über GET /api/trainer lädt; so lassen sich Überschneidungen pro Person zuverlässig erkennen (GR-8). Beides könnte später zu eigenen Entitäten ausgebaut werden, ist für den Projektumfang aber nicht nötig.
 
 ## 4 Funktionen pro Schicht
 
@@ -137,6 +137,7 @@ Der Service Layer stellt die Geschäftsfunktionen gezielt für die Präsentation
 | POST | /api/mitglieder | Mitglied erfassen |
 | PUT | /api/mitglieder/{id} | Mitglied ändern |
 | DELETE | /api/mitglieder/{id} | Mitglied löschen |
+| GET | /api/trainer | Liste der fixen Trainer:innen (für das Kursformular) |
 | GET | /api/kurse | Alle Kurse inkl. freier Plätze abrufen |
 | GET | /api/kurse/{id} | Einen Kurs abrufen |
 | POST | /api/kurse | Kurs erfassen |
@@ -162,6 +163,7 @@ Der Business Layer besteht aus den Klassen `MitgliedService`, `KursService` und 
 | GR-5 | Mitgliedsdaten: Mindestalter 16 Jahre; die E-Mail-Adresse muss eindeutig sein. |
 | GR-6 | Löschschutz: Mitglieder und Kurse, zu denen es Buchungen gibt (aktiv, storniert oder vergangen), können nicht gelöscht werden, damit die Buchungshistorie erhalten bleibt; max_teilnehmende darf nicht unter die Anzahl aktiver Buchungen gesenkt werden. |
 | GR-7 | Kennzahlen: Berechnung von freien Plätzen und Auslastung (in %) pro Kurs. |
+| GR-8 | Trainer-Verfügbarkeit: Eine Trainerin bzw. ein Trainer kann keine zwei Kurse leiten, die sich zeitlich überschneiden. Kurse direkt nacheinander sind erlaubt. Trainer:innen werden aus einer festen Liste gewählt. |
 
 *Tabelle 4: Geschäftsregeln im Business Layer*
 
@@ -182,7 +184,7 @@ Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher
 | Mitglied erfassen / ändern | `mitglieder.js`: Formular, Pflichtfelder und E-Mail-Format per HTML5 | POST /api/mitglieder (201), PUT /api/mitglieder/{id}; `MitgliedRequest` prüft Länge, E-Mail-Muster, Abo-Typ (sonst 422) | `MitgliedService.erstellen` / `aendern`: GR-5 Mindestalter 16 und E-Mail eindeutig, GR-3 kein Herabstufen bei Premium-Buchungen (409) | `MitgliedRepository.find_by_email`, `save` (INSERT / UPDATE); UNIQUE-Constraint auf `email` |
 | Mitglieder anzeigen / suchen | `mitglieder.js`: Tabelle, Suchfeld | GET /api/mitglieder?suche=…, GET /api/mitglieder/{id} (404) | `MitgliedService.alle` / `nach_id`: Alter berechnen, Entität → DTO | `MitgliedRepository.find_all` (Suche mit ILIKE, sortiert), `find_by_id` |
 | Mitglied löschen | Button «Löschen» + Bestätigung | DELETE /api/mitglieder/{id} (204) | `MitgliedService.loeschen`: GR-6 nur ohne Buchungen (409) | `MitgliedRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
-| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Dropdowns für Dauer (30/60/90 Min.) und max. Teilnehmende (1–30) | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Kursangebot Dauer 30/60/90 Min. und 1–30 Teilnehmende (400), GR-4 Startzeit in der Zukunft, GR-3 nicht «nur Premium» bei Basic-Buchungen, GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `BuchungRepository.count_aktive` |
+| Kurs erfassen / ändern | `kurse.js`: Formular mit `datetime-local`, Dropdowns für Trainer:in (geladen über GET /api/trainer), Dauer (30/60/90 Min.) und max. Teilnehmende (1–30) | POST /api/kurse (201), PUT /api/kurse/{id}; `KursRequest` prüft Dauer und Kapazität > 0 | `KursService.erstellen` / `aendern`: Kursangebot Dauer 30/60/90 Min., 1–30 Teilnehmende, Trainer:in aus der Liste (400), GR-4 Startzeit in der Zukunft, GR-8 Trainer:in nicht doppelt belegt, GR-3 nicht «nur Premium» bei Basic-Buchungen, GR-6 Kapazität nicht unter aktive Buchungen (409) | `KursRepository.save` (INSERT / UPDATE), `find_by_trainer`, `BuchungRepository.count_aktive` |
 | Kurs löschen | Button «Löschen» + Bestätigung | DELETE /api/kurse/{id} (204) | `KursService.loeschen`: GR-6 nur ohne Buchungen (409) | `KursRepository.delete` (DELETE); Buchungen werden nie mitgelöscht |
 | Kurse mit freien Plätzen anzeigen | `kurse.js`: Tabelle mit Auslastungsbalken (grün / orange / rot), Premium-Badge | GET /api/kurse, GET /api/kurse/{id} | `KursService.alle` / `_zu_dto`: GR-7 freie Plätze und Auslastung in % berechnen | `KursRepository.find_all` (nach Startzeit), `BuchungRepository.count_aktive_pro_kurs` (eine Abfrage mit GROUP BY) |
 | Kurs buchen | `buchungen.js`: Auswahl Mitglied und Kurs, Button «Buchen», Meldung des Servers | POST /api/buchungen (201); `BuchungRequest` | `BuchungService.buchen`: GR-4 nur zukünftige Kurse, GR-3 Premium, GR-2 keine Doppelbuchung, GR-1 Kapazität (409) | `BuchungRepository.find_aktive`, `count_aktive`, `save` (INSERT) |
@@ -200,7 +202,8 @@ Die folgende Übersicht zeigt, welcher Anteil einer Funktion effektiv in welcher
 - **Stornieren liefert die Buchung zurück:** Da die Buchung nicht gelöscht wird (Soft Delete), antwortet DELETE /api/buchungen/{id} mit 200 und der Buchung im Status STORNIERT. Ein wiederholter Aufruf hat keinen weiteren Effekt (idempotent).
 - **Zusätzlich umgesetzt:** Buchungsübersicht pro Mitglied im GUI, Anzeige stornierter Buchungen (`nur_aktive=false`) sowie eine Darstellung für schmale Bildschirme.
 - **Regeln auch beim Ändern und Löschen:** Nach einem Review im Team wurden GR-3, GR-4 und GR-6 so erweitert, dass sie sich nicht über das Ändern oder Löschen von Mitgliedern und Kursen umgehen lassen (z. B. Herabstufen eines Premium-Mitglieds mit Premium-Buchung oder Löschen eines vergangenen Kurses samt Buchungen).
-- **Automatisierte Tests:** Die Geschäftsregeln GR-1 bis GR-7 sind mit pytest-Tests im Ordner `tests/` abgesichert (Testdatenbank im Arbeitsspeicher, kein MySQL nötig).
+- **Fixe Trainer:innen und GR-8:** Statt eines freien Textfelds werden Trainer:innen aus einer festen Liste gewählt, und eine neue Regel verhindert, dass dieselbe Person zwei Kurse zur gleichen Zeit leitet.
+- **Automatisierte Tests:** Die Geschäftsregeln GR-1 bis GR-8 sind mit pytest-Tests im Ordner `tests/` abgesichert (Testdatenbank im Arbeitsspeicher, kein MySQL nötig).
 - **Geschäftsregeln nur auf dem Server:** Ausgebuchte oder Premium-Kurse werden in der Auswahl gekennzeichnet, aber nicht gesperrt. Ob gebucht werden darf, entscheidet ausschliesslich der Business Layer.
 
 ## 5 Reflexion
@@ -235,6 +238,8 @@ Die wichtigste Diskussion in der Konzeptphase betraf die Frage, wo welche Regel 
 | Claude (Anthropic) über Claude Code | Umstellung des MySQL-Treibers auf pymysql und Anleitung zur Einrichtung von MySQL | `requirements.txt`, `.env.example`, `README.md` |
 | Claude (Anthropic) über Claude Code | Berechnete Felder «vergangen» und «stornierbar» für Buchungen und deren Anzeige; per Pull Request vom Team geprüft und übernommen | `app/business/services.py`, `static/js/buchungen.js` |
 | Claude (Anthropic) über Claude Code | Schliessen von vier Lücken in der Geschäftslogik (GR-3, GR-4, GR-6), die ein Teammitglied im Review gefunden hat, und pytest-Tests für GR-1 bis GR-7; per Pull Request vom Team geprüft und übernommen | `app/business/services.py`, `app/business/exceptions.py`, `app/persistence/entities.py`, `tests/` |
+| Claude (Anthropic) über Claude Code | Dropdowns für Dauer und max. Teilnehmende im Kursformular mit Prüfung im Business Layer; per Pull Request vom Team geprüft und übernommen | `static/index.html`, `static/js/kurse.js`, `app/business/services.py` |
+| Claude (Anthropic) über Claude Code | Fixe Trainer:innen (Namen erfunden), Endpunkt GET /api/trainer und Geschäftsregel GR-8 gegen zeitliche Überschneidungen; per Pull Request vom Team geprüft und übernommen | `app/business/services.py`, `app/web/api.py`, `static/js/kurse.js`, `tests/` |
 | Claude (Anthropic) über Claude Code | Aktualisierung der Projektbeschreibung auf den umgesetzten Stand; per Pull Request vom Team geprüft und übernommen | Kapitel 2.2 (Tabelle 1), 4.4, 4.5 (Tabelle 5) |
 | Playwright | Automatisierter Browser-Test des GUI (durch Claude Code ausgeführt) | – (nicht im Repository) |
 | Visual Studio Code | Entwicklungsumgebung | Programmcode |

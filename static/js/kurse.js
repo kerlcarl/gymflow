@@ -12,6 +12,19 @@ function fuelleTeilnehmendeAuswahl() {
     }
 }
 
+// Lädt die fixen Trainer:innen vom Server und füllt das Dropdown.
+// Die Liste steht nur im Business Layer, nicht zusätzlich im JavaScript.
+function ladeTrainerAuswahl() {
+    API.trainer()
+        .done(function (namen) {
+            const $select = $("#kurs-form [name=trainer]");
+            namen.forEach(function (name) {
+                $("<option>").val(name).text(name).appendTo($select);
+            });
+        })
+        .fail(zeigeFehler);
+}
+
 // Setzt den Wert eines Dropdowns. Gibt es den Wert in der Liste nicht
 // (z. B. ein älterer Kurs mit 45 Minuten), bleibt «Bitte wählen» stehen,
 // damit nicht still ein anderer Wert gespeichert wird.
@@ -83,7 +96,7 @@ function bearbeiteKurs(k) {
     const $form = $("#kurs-form");
     $form.find("[name=kurs_id]").val(k.kurs_id);
     $form.find("[name=titel]").val(k.titel);
-    $form.find("[name=trainer]").val(k.trainer);
+    waehleWert($form.find("[name=trainer]"), k.trainer);
     $form.find("[name=startzeit]").val(k.startzeit.substring(0, 16));  // Format für datetime-local
     waehleWert($form.find("[name=dauer_min]"), k.dauer_min);
     waehleWert($form.find("[name=max_teilnehmende]"), k.max_teilnehmende);
@@ -137,6 +150,7 @@ function loescheKurs(k) {
 $(document).ready(function () {
     Ansichten.kurse = ladeKurse;
     fuelleTeilnehmendeAuswahl();
+    ladeTrainerAuswahl();
 
     $("#kurs-neu").on("click", function () {
         schliesseKursFormular();
