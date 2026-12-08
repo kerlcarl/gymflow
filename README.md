@@ -4,7 +4,8 @@ Projekt im Modul «Webbasierte Anwendungen» (FHNW, HS 2026).
 Mitglieder-, Kurs- und Buchungsverwaltung mit Schichtenarchitektur:
 HTML/CSS/JS (jQuery) → REST (FastAPI) → Business Layer → Persistenz (SQLAlchemy, MySQL oder SQLite).
 
-Die Projektbeschreibung inkl. ER-Diagramm liegt in [`docs/projektbeschreibung.md`](docs/projektbeschreibung.md).
+Die Projektbeschreibung (Szenario, Datenmodell mit ER-Diagramm, Funktionen pro Schicht, Reflexion,
+Quellen und Hilfsmittel, Eigenständigkeitserklärung) liegt als PDF in `docs/GymFlow_Projektbeschreibung.pdf`.
 
 ## Projektstruktur
 
@@ -15,7 +16,7 @@ app/business/           Business Service Layer (Geschäftslogik, DTOs)
 app/persistence/        Persistence Layer (SQLAlchemy-Entitäten, DB-Zugriff)
 static/                 Präsentationsschicht (HTML, CSS, JavaScript/jQuery)
 tests/                  pytest-Tests für die Geschäftsregeln GR-1 bis GR-8
-docs/                   Dokumentation
+docs/                   Projektbeschreibung (PDF) und ER-Diagramm (Draw.io-Quelldatei)
 ```
 
 ## Lokal starten

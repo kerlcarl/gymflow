@@ -7,7 +7,7 @@ Aufgaben dieser Schicht:
 
 Keine Geschäftslogik und keine Datenbankzugriffe in dieser Datei!
 
-Endpunkte (siehe docs/projektbeschreibung.md, Tabelle 3):
+Endpunkte (siehe Projektbeschreibung, Tabelle 3):
     /api/mitglieder, /api/kurse, /api/buchungen
 Alle Endpunkte mit Beschreibung zeigt FastAPI unter http://localhost:8000/docs.
 """
