@@ -63,8 +63,8 @@ function zeigeKurse(kurse) {
     kurse.forEach(function (k) {
         const $titel = $("<td>").append($("<strong>").text(k.titel));
         if (k.nur_premium) {
-            $titel.append(" ").append($("<span class='badge premium'>").text("Premium")
-                .attr("title", "Premium-Kurs: nur für Mitglieder mit Premium-Abo buchbar"));
+            $titel.append(" ").append(mitErklaerung($("<span class='badge premium'>").text("Premium"),
+                "Premium-Kurs: nur für Mitglieder mit Premium-Abo buchbar"));
         }
         if (k.vergangen) {
             $titel.append(" ").append($("<span class='badge vergangen'>").text("Vorbei"));
