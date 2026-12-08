@@ -133,6 +133,9 @@ td.zeilen-aktionen { text-align: right; white-space: nowrap; }
 td.zeilen-aktionen button { margin-left: 0.25rem; }
 tr.storniert td { color: var(--grau); }
 .nebentext { font-size: 0.85rem; color: var(--grau); margin-top: 0.2rem; }
+.hinweis { font-size: 0.8rem; color: var(--grau); line-height: 1.35; }
+/* Badges mit Erklärung: Mauszeiger mit Fragezeichen zeigt, dass es einen Hinweis gibt */
+.badge[title] { cursor: help; }
 
 /* ------------------------------------------------------------------ Badges und Auslastung */
 
