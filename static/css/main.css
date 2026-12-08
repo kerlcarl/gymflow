@@ -37,7 +37,6 @@ header {
 }
 header h1 { margin: 0; font-size: 1.4rem; }
 nav { display: flex; gap: 0.5rem; }
-#server-status { margin-left: auto; font-size: 0.85rem; }
 
 .tab {
     background: transparent;

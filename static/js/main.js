@@ -20,11 +20,6 @@ $(document).ready(function () {
         zeigeBereich($(this).data("target"));
     });
 
-    // Verbindung zum Server prüfen
-    API.health()
-        .done(function (data) { $("#server-status").text("Server: " + data.status); })
-        .fail(function () { $("#server-status").text("Server: nicht erreichbar"); });
-
     // Startansicht laden
     zeigeBereich("mitglieder");
 });

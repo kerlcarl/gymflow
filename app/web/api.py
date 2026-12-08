@@ -52,12 +52,6 @@ FEHLER_400_409 = {
 }
 
 
-@router.get("/health", tags=["System"])
-def health() -> dict:
-    """Einfacher Test-Endpunkt: zeigt, dass der Server läuft."""
-    return {"status": "ok", "app": "GymFlow"}
-
-
 # ======================================================================
 # Mitglieder
 # ======================================================================
