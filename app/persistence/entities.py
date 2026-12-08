@@ -1,7 +1,7 @@
 """Domain Entities: die SQLAlchemy-Modellklassen von GymFlow.
 
 Jede Klasse entspricht einer Tabelle, jedes Attribut mit mapped_column
-einer Spalte (siehe ER-Diagramm in docs/er-diagramm.png).
+einer Spalte (siehe ER-Diagramm in der Projektbeschreibung, Abbildung 2).
 
 Die m:n-Beziehung "Mitglied bucht Kurs" ist über die Entität Buchung
 aufgelöst, weil die Beziehung eigene Attribute hat (Buchungszeit, Status):
