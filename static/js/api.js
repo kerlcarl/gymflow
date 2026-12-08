@@ -16,10 +16,6 @@ function sendeJSON(methode, url, daten) {
 }
 
 const API = {
-    health: function () {
-        return $.getJSON("/api/health");
-    },
-
     // ---------------------------------------------------------- Mitglieder
     mitglieder: function (suche) {
         // Suchbegriff als URL-Parameter: /api/mitglieder?suche=...
