@@ -21,6 +21,8 @@ docs/                   Projektbeschreibung (PDF) und ER-Diagramm (Draw.io-Quell
 
 ## Lokal starten
 
+Voraussetzung: **Python 3.12 oder neuer** (prüfen mit `python3 --version`).
+
 1. Virtual Environment erstellen: `python -m venv .venv` (auf dem Mac oft `python3 -m venv .venv`)
 2. Aktivieren:
    - macOS/Linux: `source .venv/bin/activate`

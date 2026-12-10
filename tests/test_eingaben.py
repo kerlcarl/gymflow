@@ -5,7 +5,7 @@ JSON eines Requests tut.
 
 Ausführen im Projektordner mit:  pytest
 """
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -60,12 +60,11 @@ def test_startzeit_ohne_zeitzone_bleibt_unveraendert():
     assert kurs.startzeit.tzinfo is None
 
 
-def test_startzeit_mit_zeitzone_wird_in_lokalzeit_umgerechnet():
-    kurs = KursRequest(**kurs_json(startzeit="2027-01-01T10:00:00Z"))
-    erwartet = datetime(2027, 1, 1, 10, 0, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
-    assert kurs.startzeit == erwartet
-    # ohne Zeitzone, damit der Vergleich mit datetime.now() funktioniert
-    assert kurs.startzeit.tzinfo is None
+def test_startzeit_mit_zeitzone_wird_abgelehnt():
+    # NaiveDatetime: eine Zeit mit Zeitzone gibt eine ValidationError (im Service Layer 422),
+    # statt später im Business Layer einen Fehler 500 auszulösen
+    with pytest.raises(ValidationError):
+        KursRequest(**kurs_json(startzeit="2027-01-01T10:00:00Z"))
 
 
 # ---------------------------------------------------------------- Höchstalter Mitglied

@@ -9,7 +9,6 @@ from datetime import date, datetime, timedelta
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 from app.business.dtos import KursDaten, MitgliedDaten
 from app.business.services import KursService, MitgliedService
@@ -21,9 +20,7 @@ from app.persistence.entities import Buchung, Kurs
 @pytest.fixture
 def db():
     """Eine leere Datenbank-Session pro Test."""
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
+    engine = create_engine("sqlite://")  # ohne Dateiname: Datenbank nur im Arbeitsspeicher
     Base.metadata.create_all(engine)
     with Session(engine, autoflush=False) as session:
         yield session

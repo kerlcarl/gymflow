@@ -87,17 +87,6 @@ function formularGueltig($form) {
     return $form[0].reportValidity();
 }
 
-// Hängt einem Element eine Erklärung an, die beim Darüberfahren mit der Maus
-// (oder beim Ansteuern mit der Tastatur) erscheint. Eigener Tooltip per CSS
-// (data-tooltip, siehe main.css) statt des title-Attributs: dessen Wartezeit
-// bestimmt der Browser (oft 1 bis 3 Sekunden) und lässt sich nicht ändern.
-function mitErklaerung($element, text) {
-    return $element
-        .attr("data-tooltip", text)
-        .attr("tabindex", 0)                              // per Tab erreichbar
-        .attr("aria-label", $element.text() + ": " + text); // für Screenreader
-}
-
 // Button für eine Aktion in einer Tabellenzeile
 function aktionsButton(text, klasse, aktion) {
     return $("<button>").text(text).addClass(klasse).on("click", aktion);

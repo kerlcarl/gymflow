@@ -15,10 +15,6 @@ function zeigeMitglieder(mitglieder) {
     mitglieder.forEach(function (m) {
         // .text() statt HTML-Strings: Eingaben werden nie als HTML interpretiert
         const $abo = $("<span class='badge'>").text(m.abo_typ === "PREMIUM" ? "Premium" : "Basic");
-        // Erklärung beim Darüberfahren mit der Maus
-        mitErklaerung($abo, m.abo_typ === "PREMIUM"
-            ? "Premium-Abo: darf alle Kurse buchen, auch Premium-Kurse"
-            : "Basic-Abo: darf alle Kurse ausser Premium-Kurse buchen");
         if (m.abo_typ === "PREMIUM") {
             $abo.addClass("premium");
         }
