@@ -133,38 +133,6 @@ td.zeilen-aktionen button { margin-left: 0.25rem; }
 tr.storniert td { color: var(--grau); }
 .nebentext { font-size: 0.85rem; color: var(--grau); margin-top: 0.2rem; }
 .hinweis { font-size: 0.8rem; color: var(--grau); line-height: 1.35; }
-/* Eigener Tooltip für Elemente mit data-tooltip (siehe mitErklaerung in allgemein.js).
-   Erscheint nach 0.2 Sekunden; der eingebaute Tooltip des Browsers (title) wartet
-   je nach Browser deutlich länger, und diese Zeit lässt sich nicht einstellen. */
-[data-tooltip] { position: relative; cursor: help; }
-[data-tooltip]::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    bottom: calc(100% + 0.4rem);
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: 16rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: 4px;
-    background: var(--dunkel);
-    color: var(--weiss);
-    font-size: 0.8rem;
-    line-height: 1.3;
-    text-align: left;
-    white-space: normal;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.1s;
-    z-index: 20;
-}
-[data-tooltip]:hover::after,
-[data-tooltip]:focus-visible::after {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0.2s;
-}
 
 /* ------------------------------------------------------------------ Badges und Auslastung */
 

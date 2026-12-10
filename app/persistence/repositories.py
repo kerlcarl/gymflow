@@ -25,20 +25,14 @@ gebraucht werden, werden diese mit selectinload() gleich mitgeladen. Sonst
 würde für jede Buchung eine eigene Abfrage abgesetzt (N+1-Problem,
 Einheit 3, Abschnitt 3.2.2 «(Lazy) Loading»).
 """
-from typing import Generic, TypeVar
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.persistence.entities import Buchung, BuchungStatus, Kurs, Mitglied
 
+# Generische Klasse wie im Skript (Einheit 3, 3.3.2), ab Python 3.12:
 # T steht für die Entitätsklasse (Mitglied, Kurs oder Buchung).
-# Generic[T] entspricht der Schreibweise BaseRepository[T] aus dem Skript,
-# funktioniert aber auch mit Python-Versionen vor 3.12.
-T = TypeVar("T")
-
-
-class BaseRepository(Generic[T]):
+class BaseRepository[T]:
     """Grundmethoden, die für jede Entitätsklasse gleich sind."""
 
     model: type[T]  # Entitätsklasse, wird in der Unterklasse gesetzt
