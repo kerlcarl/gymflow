@@ -5,7 +5,8 @@ Mitglieder-, Kurs- und Buchungsverwaltung mit Schichtenarchitektur:
 HTML/CSS/JS (jQuery) → REST (FastAPI) → Business Layer → Persistenz (SQLAlchemy, MySQL oder SQLite).
 
 Die Projektbeschreibung (Szenario, Datenmodell mit ER-Diagramm, Funktionen pro Schicht, Reflexion,
-Quellen und Hilfsmittel, Eigenständigkeitserklärung) liegt als PDF in `docs/GymFlow_Projektbeschreibung.pdf`.
+Quellen und Hilfsmittel, Eigenständigkeitserklärung) liegt der Abgabe als PDF bei: `GymFlow_Projektbeschreibung.pdf`
+im Hauptordner, neben diesem README.
 
 ## Projektstruktur
 
@@ -16,7 +17,7 @@ app/business/           Business Service Layer (Geschäftslogik, DTOs)
 app/persistence/        Persistence Layer (SQLAlchemy-Entitäten, DB-Zugriff)
 static/                 Präsentationsschicht (HTML, CSS, JavaScript/jQuery)
 tests/                  pytest-Tests für die Geschäftsregeln GR-1 bis GR-8
-docs/                   Projektbeschreibung (PDF) und ER-Diagramm (Draw.io-Quelldatei)
+docs/                   ER-Diagramm (Draw.io-Quelldatei)
 ```
 
 ## Lokal starten
