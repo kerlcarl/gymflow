@@ -17,6 +17,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.persistence.database import Base
 
 
+# Enums: nur diese Werte sind erlaubt. In der Tabelle steht der Name als Text
+# ("BASIC"), im Python-Code arbeitet man mit AboTyp.BASIC statt mit Strings.
 class AboTyp(enum.Enum):
     BASIC = "BASIC"
     PREMIUM = "PREMIUM"
@@ -27,6 +29,8 @@ class BuchungStatus(enum.Enum):
     STORNIERT = "STORNIERT"
 
 
+# Mapped[...] gibt den Python-Typ des Attributs an, mapped_column(...) die
+# Spalte in der Tabelle (SQL-Typ, NOT NULL, Primärschlüssel, Default ...).
 class Mitglied(Base):
     __tablename__ = "mitglied"
 
@@ -37,6 +41,8 @@ class Mitglied(Base):
     email: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     geburtsdatum: Mapped[date] = mapped_column(Date, nullable=False)
     abo_typ: Mapped[AboTyp] = mapped_column(Enum(AboTyp), nullable=False, default=AboTyp.BASIC)
+    # default=date.today (ohne Klammern): die Funktion wird bei jedem INSERT
+    # neu aufgerufen, nicht nur einmal beim Programmstart
     eintrittsdatum: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
 
     # 1:n zu Buchung. Bewusst ohne cascade-Löschen: Buchungen werden nie

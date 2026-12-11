@@ -128,15 +128,17 @@ function zeigeBuchungen(buchungen) {
 }
 
 function buche(event) {
-    event.preventDefault();
+    event.preventDefault();  // Formular nicht klassisch absenden (kein Neuladen)
     const mitgliedId = parseInt($("#buchung-mitglied").val(), 10);
     const kursId = parseInt($("#buchung-kurs").val(), 10);
     if (!mitgliedId || !kursId) {
         zeigeMeldung("Bitte Mitglied und Kurs auswählen.", "fehler");
         return;
     }
+    // POST /api/buchungen. Ob gebucht werden darf (GR-1 bis GR-4), entscheidet
+    // allein der Server; bei 404/409 zeigt zeigeFehler dessen Meldung an.
     API.buchen(mitgliedId, kursId)
-        .done(function (b) {
+        .done(function (b) {  // b = BuchungResponse als JS-Objekt
             zeigeErfolg(b.mitglied_name + " ist für «" + b.kurs_titel + "» gebucht.");
             // danach die Buchungen dieses Mitglieds anzeigen
             gewuenschteAuswahl = { art: "mitglied", id: b.mitglied_id };

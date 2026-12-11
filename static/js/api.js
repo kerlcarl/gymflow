@@ -4,7 +4,12 @@
 // mit .done(...) die Verarbeitung des Resultats und mit .fail(...) die
 // Fehlerbehandlung an (siehe Schaaf, 2026, Einheit 1, Abschnitt 2.1.2).
 
-// Hilfsfunktion für Aufrufe mit JSON im Request-Body (POST, PUT)
+// $.getJSON(url) = GET-Anfrage, die Antwort wird als JSON gelesen.
+// $.ajax({...})   = beliebige Methode (POST, PUT, DELETE).
+
+// Hilfsfunktion für Aufrufe mit JSON im Request-Body (POST, PUT).
+// JSON.stringify macht aus dem JS-Objekt den JSON-Text, contentType sagt dem
+// Server, dass JSON kommt; dataType: "json" liest die Antwort wieder als Objekt.
 function sendeJSON(methode, url, daten) {
     return $.ajax({
         url: url,

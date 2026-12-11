@@ -1,9 +1,18 @@
 // Bereich «Mitglieder»: anzeigen, suchen, erfassen, ändern, löschen (CRUD).
+//
+// Gleicher Aufbau wie kurse.js:
+//   lade...()      Daten per AJAX vom Server holen (API-Objekt aus api.js)
+//   zeige...()     aus dem JSON die Tabellenzeilen bauen
+//   bearbeite...() Formular mit den Werten einer Zeile füllen
+//   speichere...() Formular absenden: POST (neu) oder PUT (ändern)
+//   loesche...()   nach Rückfrage DELETE senden
+// Nach jeder Änderung wird die Liste neu geladen, damit sie dem Stand der
+// Datenbank entspricht.
 
 function ladeMitglieder() {
     API.mitglieder($("#mitglied-suche").val().trim())
-        .done(zeigeMitglieder)
-        .fail(zeigeFehler);
+        .done(zeigeMitglieder)  // Erfolg (200): bekommt die Liste als JS-Objekte
+        .fail(zeigeFehler);     // Fehler: zeigt "detail" aus der Antwort an
 }
 
 function zeigeMitglieder(mitglieder) {
@@ -63,6 +72,7 @@ function speichereMitglied(event) {
     const id = daten.mitglied_id;
     delete daten.mitglied_id;  // gehört in die URL, nicht in den Body
 
+    // Verstecktes Feld mitglied_id: leer = neues Mitglied (POST), sonst ändern (PUT)
     const anfrage = id ? API.mitgliedAendern(id, daten) : API.mitgliedErfassen(daten);
     anfrage
         .done(function (m) {
@@ -85,7 +95,9 @@ function loescheMitglied(m) {
         .fail(zeigeFehler);
 }
 
+// Läuft, sobald die Seite geladen ist: Ereignisse an die Buttons binden
 $(document).ready(function () {
+    // Eintrag in die Liste aus allgemein.js: main.js ruft das beim Tab-Wechsel auf
     Ansichten.mitglieder = ladeMitglieder;
 
     $("#mitglied-neu").on("click", function () {
@@ -95,7 +107,8 @@ $(document).ready(function () {
     $("#mitglied-form").on("submit", speichereMitglied);
     $("#mitglied-form .abbrechen").on("click", schliesseMitgliedFormular);
 
-    // Suche: kurz nach der letzten Eingabe neu laden
+    // Suche: kurz nach der letzten Eingabe neu laden (250 ms warten, damit
+    // nicht bei jedem Tastendruck eine Anfrage an den Server geht)
     let suchTimer = null;
     $("#mitglied-suche").on("input", function () {
         clearTimeout(suchTimer);
