@@ -7,6 +7,14 @@ erst der Service Layer übersetzt sie in HTTP-Statuscodes:
     UngueltigeEingabe        -> 400 Bad Request
     GeschaeftsregelVerletzt  -> 409 Conflict (gilt für alle Unterklassen)
 
+Unterschied 400 und 409:
+- UngueltigeEingabe (400): der Wert ist an sich unmöglich, egal was in der
+  DB steht (z. B. Dauer 45 Minuten, Trainer nicht in der Liste, Alter über 120).
+- GeschaeftsregelVerletzt (409): der Wert verstösst gegen eine Geschäftsregel
+  GR-1 bis GR-8, oft wegen des aktuellen Zustands (Kurs voll, E-Mail schon
+  vergeben). Auch ZuJungError gehört dazu, weil das Mindestalter GR-5 ist.
+Formatfehler (Feld fehlt, falscher Typ) prüft schon Pydantic: 422.
+
 Jede Klasse hat einen festen `code` (z. B. "KURS_VOLL"), den das Frontend
 auswerten kann. Die lesbare Meldung erhält man mit str(fehler).
 """

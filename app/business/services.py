@@ -141,10 +141,17 @@ class MitgliedService:
         return zu_mitglied_dto(self._laden(mitglied_id))
 
     def erstellen(self, daten: MitgliedDaten) -> MitgliedDTO:
+        # Typischer Ablauf jeder Schreib-Methode:
+        # 1. prüfen (wirft bei Verstoss eine Exception, dann wird nichts gespeichert)
+        # 2. Entität erzeugen bzw. ändern
+        # 3. über das Repository speichern (flush)
+        # 4. commit() schliesst die Transaktion ab
+        # 5. DTO zurückgeben
         abo_typ = self._pruefen(daten)
         mitglied = Mitglied(
             vorname=daten.vorname.strip(),
             nachname=daten.nachname.strip(),
+            # klein schreiben, damit Anna@x.ch und anna@x.ch als gleich gelten (GR-5)
             email=daten.email.strip().lower(),
             geburtsdatum=daten.geburtsdatum,
             abo_typ=abo_typ,
@@ -161,6 +168,8 @@ class MitgliedService:
         # darf nicht auf Basic herabgestuft werden
         if abo_typ == AboTyp.BASIC and mitglied.abo_typ == AboTyp.PREMIUM:
             jetzt = datetime.now()
+            # mitglied.buchungen: SQLAlchemy lädt die Buchungen über die
+            # relationship erst beim ersten Zugriff nach (Lazy Loading)
             for buchung in mitglied.buchungen:
                 if (buchung.status == BuchungStatus.AKTIV
                         and buchung.kurs.nur_premium
@@ -371,6 +380,7 @@ class KursService:
         """
         if aktive is None:
             aktive = self.buchungen.count_aktive(kurs.kurs_id)
+        # max(..., 0): nie weniger als 0 freie Plätze anzeigen
         freie_plaetze = max(kurs.max_teilnehmende - aktive, 0)
         auslastung = round(aktive * 100 / kurs.max_teilnehmende)
         return KursDTO(
@@ -401,6 +411,9 @@ class BuchungService:
         self.buchungen = BuchungRepository(db)
 
     def buchen(self, mitglied_id: int, kurs_id: int) -> BuchungDTO:
+        # Reihenfolge der Prüfungen: zuerst Mitglied und Kurs laden (404), denn
+        # ohne sie lässt sich keine Regel prüfen. Danach die Regeln; die erste
+        # verletzte Regel bricht mit ihrer Exception ab.
         mitglied = self.mitglieder.find_by_id(mitglied_id)
         if mitglied is None:
             raise NichtGefunden(f"Mitglied {mitglied_id} nicht gefunden.")
@@ -427,8 +440,8 @@ class BuchungService:
         # Alle Regeln erfüllt: Buchung anlegen (Buchungszeit und Status AKTIV
         # setzt die Entität automatisch über ihre Default-Werte)
         buchung = Buchung(mitglied=mitglied, kurs=kurs)
-        self.buchungen.save(buchung)
-        self.db.commit()
+        self.buchungen.save(buchung)  # INSERT per flush, buchung_id ist danach bekannt
+        self.db.commit()  # erst jetzt ist die Buchung dauerhaft gespeichert
         return zu_buchung_dto(buchung)
 
     def stornieren(self, buchung_id: int) -> BuchungDTO:

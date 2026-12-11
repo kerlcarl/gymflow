@@ -41,7 +41,10 @@ class BaseRepository[T]:
         self.session = session
 
     def find_by_id(self, id: int) -> T | None:
-        """Entität anhand des Primärschlüssels laden (oder None)."""
+        """Entität anhand des Primärschlüssels laden (oder None).
+
+        Ob None ein Fehler ist (404), entscheidet der Business Layer.
+        """
         return self.session.get(self.model, id)
 
     def find_all(self) -> list[T]:
@@ -65,6 +68,7 @@ class MitgliedRepository(BaseRepository[Mitglied]):
         """Alle Mitglieder nach Name sortiert, optional gefiltert nach Vorname, Nachname oder E-Mail."""
         abfrage = select(Mitglied).order_by(Mitglied.nachname, Mitglied.vorname)
         if suche:
+            # % = beliebige Zeichen davor/danach, ilike = ohne Gross/Klein (SQL LIKE)
             muster = f"%{suche}%"
             abfrage = abfrage.where(
                 or_(
@@ -97,6 +101,7 @@ class BuchungRepository(BaseRepository[Buchung]):
 
     def count_aktive(self, kurs_id: int) -> int:
         """Wie viele aktive Buchungen ein Kurs hat (für GR-1 und GR-7)."""
+        # entspricht SELECT COUNT(*) FROM buchung WHERE kurs_id = ? AND status = 'AKTIV'
         abfrage = select(func.count()).select_from(Buchung).where(
             Buchung.kurs_id == kurs_id, Buchung.status == BuchungStatus.AKTIV
         )

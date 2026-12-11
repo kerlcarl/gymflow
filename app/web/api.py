@@ -36,6 +36,8 @@ from app.web.messages import (
     MitgliedResponse,
 )
 
+# Sammelt alle Endpunkte dieser Datei. main.py hängt ihn mit dem Präfix /api
+# an die App, darum wird z. B. "/kurse" von aussen zu "/api/kurse".
 router = APIRouter()
 
 # Kurzschreibweisen für die Dependency Injection: FastAPI erzeugt pro Request
@@ -55,6 +57,13 @@ FEHLER_400_409 = {
 # ======================================================================
 # Mitglieder
 # ======================================================================
+# So liest FastAPI die Parameter eines Endpunkts:
+# - {mitglied_id} im Pfad          -> Pfadparameter, z. B. /mitglieder/3
+# - einfacher Typ ohne Pfadangabe -> Query-Parameter, z. B. ?suche=anna
+# - Pydantic-Modell (daten)        -> JSON aus dem Request-Body, wird geprüft (422)
+# - Svc-Typ (service)              -> kommt per Dependency Injection
+# Der Rückgabetyp (z. B. -> MitgliedResponse) legt fest, welche Felder als
+# JSON zurückgehen: FastAPI baut die Response-Message aus dem DTO.
 
 @router.get("/mitglieder", tags=["Mitglieder"])
 def mitglieder_auflisten(service: MitgliedSvc, suche: str | None = None) -> list[MitgliedResponse]:
@@ -81,7 +90,10 @@ def mitglied_aendern(mitglied_id: int, daten: MitgliedRequest, service: Mitglied
 @router.delete("/mitglieder/{mitglied_id}", status_code=204, tags=["Mitglieder"],
                responses=FEHLER_404 | FEHLER_400_409)
 def mitglied_loeschen(mitglied_id: int, service: MitgliedSvc) -> None:
-    """Löscht ein Mitglied (nicht möglich bei aktiven, zukünftigen Buchungen, GR-6)."""
+    """Löscht ein Mitglied (nicht möglich, sobald es Buchungen hat, auch stornierte, GR-6).
+
+    204 No Content: Erfolg ohne Inhalt in der Antwort.
+    """
     service.loeschen(mitglied_id)
 
 
@@ -124,7 +136,7 @@ def kurs_aendern(kurs_id: int, daten: KursRequest, service: KursSvc) -> KursResp
 
 @router.delete("/kurse/{kurs_id}", status_code=204, tags=["Kurse"], responses=FEHLER_404 | FEHLER_400_409)
 def kurs_loeschen(kurs_id: int, service: KursSvc) -> None:
-    """Löscht einen Kurs (nicht möglich bei aktiven Buchungen, GR-6)."""
+    """Löscht einen Kurs (nicht möglich, sobald er Buchungen hat, auch stornierte, GR-6)."""
     service.loeschen(kurs_id)
 
 
@@ -140,7 +152,13 @@ def teilnehmende_eines_kurses(kurs_id: int, service: BuchungSvc, nur_aktive: boo
 
 @router.post("/buchungen", status_code=201, tags=["Buchungen"], responses=FEHLER_404 | FEHLER_400_409)
 def kurs_buchen(daten: BuchungRequest, service: BuchungSvc) -> BuchungResponse:
-    """Bucht einen Kurs für ein Mitglied (prüft GR-1 bis GR-4)."""
+    """Bucht einen Kurs für ein Mitglied (prüft GR-1 bis GR-4).
+
+    POST, weil eine neue Ressource (Buchung) entsteht -> 201 Created.
+    """
+    # Hier steht bewusst keine Regel: Der Endpunkt reicht nur weiter.
+    # Fehler (z. B. KursAusgebuchtError) fliegen aus dem Service heraus und
+    # werden unten in fehlerbehandlung_einrichten zu 404/400/409.
     return service.buchen(daten.mitglied_id, daten.kurs_id)
 
 
