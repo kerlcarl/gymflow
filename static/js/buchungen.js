@@ -9,6 +9,13 @@
 let gewuenschteAuswahl = null;
 
 // Lädt Mitglieder und Kurse für die Auswahllisten und danach die Übersicht
+// KLICKPFAD Tab «Buchungen»
+//   Präsentation  main.js zeigeBereich("buchungen") -> ladeBuchungsbereich()
+//                 -> API.mitglieder() und API.kurse() gleichzeitig ($.when)
+//   HTTP          GET /api/mitglieder und GET /api/kurse
+//   Service Layer api.py mitglieder_auflisten und kurse_auflisten
+//   Business      MitgliedService.alle und KursService.alle
+//   Zurück        fuelleAuswahl() füllt die Dropdowns, danach ladeUebersicht()
 function ladeBuchungsbereich() {
     $.when(API.mitglieder(), API.kurse())
         .done(function (mitgliederAntwort, kurseAntwort) {
@@ -77,6 +84,16 @@ function fuelleUebersichtAuswahl() {
     $("#nur-aktive-feld").prop("hidden", art !== "kurs");
 }
 
+// KLICKPFAD Übersicht (Dropdowns «Buchungen eines Mitglieds / Teilnehmende
+// eines Kurses», Checkbox «nur aktive»)
+//   Präsentation  change-Ereignis (unten) -> ladeUebersicht()
+//                 -> API.buchungenVonMitglied() oder API.teilnehmende() in api.js
+//   HTTP          GET /api/mitglieder/{id}/buchungen
+//                 bzw. GET /api/kurse/{id}/buchungen?nur_aktive=true|false
+//   Service Layer api.py buchungen_eines_mitglieds bzw. teilnehmende_eines_kurses
+//   Business      BuchungService.fuer_mitglied bzw. fuer_kurs (berechnet vergangen, stornierbar)
+//   Persistenz    BuchungRepository.find_by_mitglied bzw. find_by_kurs -> Tabelle buchung
+//   Zurück        Liste als JSON -> zeigeBuchungen() baut die Tabelle
 function ladeUebersicht() {
     const art = $("#uebersicht-art").val();
     const id = $("#uebersicht-auswahl").val();
@@ -127,6 +144,18 @@ function zeigeBuchungen(buchungen) {
     });
 }
 
+// KLICKPFAD «Buchen» (Beispiel durch alle Schichten)
+//   Präsentation  #buchung-form (index.html) -> submit -> buche()
+//                 -> API.buchen() in api.js
+//   HTTP          POST /api/buchungen mit {"mitglied_id": 1, "kurs_id": 2}
+//   Service Layer api.py kurs_buchen (BuchungRequest in messages.py)
+//   Business      BuchungService.buchen (services.py) prüft der Reihe nach:
+//                 Mitglied/Kurs vorhanden (404), GR-4 Kurs nicht vorbei,
+//                 GR-3 Premium, GR-2 keine Doppelbuchung, GR-1 Kapazität (409)
+//   Persistenz    BuchungRepository.find_aktive, count_aktive, save + commit
+//                 -> INSERT INTO buchung (Status AKTIV, Buchungszeit = jetzt)
+//   Zurück        201 + BuchungResponse -> .done: Meldung, Buchungen des Mitglieds zeigen
+//                 Fehler -> .fail(zeigeFehler) in allgemein.js
 function buche(event) {
     event.preventDefault();  // Formular nicht klassisch absenden (kein Neuladen)
     const mitgliedId = parseInt($("#buchung-mitglied").val(), 10);
@@ -147,6 +176,15 @@ function buche(event) {
         .fail(zeigeFehler);
 }
 
+// KLICKPFAD «Stornieren» in der Buchungsliste
+//   Präsentation  aktionsButton("Stornieren") in zeigeBuchungen() -> storniere()
+//                 -> confirm(...) -> API.stornieren() in api.js
+//   HTTP          DELETE /api/buchungen/{id}
+//   Service Layer api.py buchung_stornieren
+//   Business      BuchungService.stornieren: GR-4, bis 2 Stunden vor Kursbeginn (sonst 409)
+//   Persistenz    BuchungRepository.save + commit -> UPDATE buchung SET status = 'STORNIERT'
+//                 (Soft Delete: die Zeile bleibt, nur der Status ändert sich)
+//   Zurück        200 + Buchung mit neuem Status -> Meldung, Bereich neu laden
 function storniere(b) {
     if (!confirm("Buchung von " + b.mitglied_name + " für «" + b.kurs_titel + "» stornieren?")) {
         return;
@@ -160,6 +198,9 @@ function storniere(b) {
 }
 
 // Aus den anderen Bereichen aufgerufen (Buttons «Buchungen» / «Teilnehmende»)
+// KLICKPFAD «Buchungen» (Mitgliederzeile) bzw. «Teilnehmende» (Kurszeile)
+//   merkt sich die Auswahl -> zeigeBereich("buchungen") in main.js
+//   -> ladeBuchungsbereich() -> ladeUebersicht() mit genau diesem Mitglied/Kurs
 function zeigeBuchungenVon(art, id) {
     gewuenschteAuswahl = { art: art, id: id };
     zeigeBereich("buchungen");

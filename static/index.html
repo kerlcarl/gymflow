@@ -9,6 +9,8 @@
 <body>
   <header>
     <h1>GymFlow</h1>
+    <!-- Klick auf einen Tab: main.js zeigeBereich() -> lädt die Daten des Bereichs.
+         Alle Klickpfade: Suchwort KLICKPFAD in static/js/ und app/web/api.py -->
     <nav>
       <button class="tab active" data-target="mitglieder">Mitglieder</button>
       <button class="tab" data-target="kurse">Kurse</button>
@@ -24,10 +26,13 @@
     <section id="mitglieder" class="view active">
       <div class="kopfzeile">
         <h2>Mitglieder</h2>
+        <!-- Suche: mitglieder.js ladeMitglieder() | «+ Neues Mitglied»: öffnet nur das Formular -->
         <input type="search" id="mitglied-suche" placeholder="Name oder E-Mail suchen …">
         <button id="mitglied-neu" class="primaer">+ Neues Mitglied</button>
       </div>
 
+      <!-- «Speichern»: mitglieder.js speichereMitglied() -> POST/PUT /api/mitglieder
+           Die Buttons «Buchungen», «Bearbeiten», «Löschen» je Zeile erzeugt mitglieder.js zeigeMitglieder() -->
       <form id="mitglied-form" class="formular" hidden novalidate>
         <h3 id="mitglied-form-titel">Neues Mitglied</h3>
         <input type="hidden" name="mitglied_id">
@@ -63,9 +68,12 @@
     <section id="kurse" class="view">
       <div class="kopfzeile">
         <h2>Kurse</h2>
+        <!-- «+ Neuer Kurs»: kurse.js, öffnet nur das Formular -->
         <button id="kurs-neu" class="primaer">+ Neuer Kurs</button>
       </div>
 
+      <!-- «Speichern»: kurse.js speichereKurs() -> POST/PUT /api/kurse
+           Die Buttons «Teilnehmende», «Bearbeiten», «Löschen» je Zeile erzeugt kurse.js zeigeKurse() -->
       <form id="kurs-form" class="formular" hidden novalidate>
         <h3 id="kurs-form-titel">Neuer Kurs</h3>
         <input type="hidden" name="kurs_id">
@@ -113,6 +121,7 @@
     <section id="buchungen" class="view">
       <h2>Buchungen</h2>
 
+      <!-- «Buchen»: buchungen.js buche() -> POST /api/buchungen -->
       <form id="buchung-form" class="formular" novalidate>
         <h3>Kurs buchen</h3>
         <div class="felder">
@@ -126,6 +135,8 @@
 
       <div class="kopfzeile">
         <h3>Übersicht</h3>
+        <!-- Dropdowns und Checkbox: buchungen.js ladeUebersicht() -> GET .../buchungen
+             Der Button «Stornieren» je Zeile kommt aus buchungen.js zeigeBuchungen() -> storniere() -->
         <select id="uebersicht-art">
           <option value="mitglied">Buchungen eines Mitglieds</option>
           <option value="kurs">Teilnehmende eines Kurses</option>
