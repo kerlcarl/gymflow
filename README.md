@@ -33,7 +33,7 @@ Voraussetzung: **Python 3.12 oder neuer** (prüfen mit `python3 --version`).
 5. Starten: `python main.py`
 6. Im Browser öffnen: http://localhost:8000 (API-Doku: http://localhost:8000/docs)
 
-Beim ersten Start werden die Tabellen angelegt und Testdaten eingefügt (3 Mitglieder, 3 Kurse, 5 Buchungen).
+Beim ersten Start werden die Tabellen angelegt und Testdaten eingefügt (4 Mitglieder, 5 Kurse, 11 Buchungen; darunter ein vergangener Kurs, eine stornierte Buchung und ein voller Kurs, siehe `app/persistence/testdaten.py`).
 
 ## Datenbank: SQLite oder MySQL
 
