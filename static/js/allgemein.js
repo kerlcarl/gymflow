@@ -43,6 +43,9 @@ function zeigeErfolg(text) {
 // Der Server schickt bei fachlichen Fehlern (404, 400, 409)
 // {"detail": "Meldung", "code": "..."}, bei ungültigen Eingaben (422)
 // eine Liste in "detail" (Prüfung durch Pydantic im Service Layer).
+// KLICKPFAD Fehlerfall: Hier landet jede abgelehnte Aktion (z. B. «Buchen»
+// bei vollem Kurs). Die Exception aus services.py wurde in api.py
+// (fehlerbehandlung_einrichten) zu 404/400/409 übersetzt.
 function zeigeFehler(xhr) {
     let text = "Der Server ist nicht erreichbar.";
     const antwort = xhr.responseJSON;

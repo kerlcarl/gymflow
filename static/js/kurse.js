@@ -14,6 +14,12 @@ function fuelleTeilnehmendeAuswahl() {
 
 // Lädt die fixen Trainer:innen vom Server und füllt das Dropdown.
 // Die Liste steht nur im Business Layer, nicht zusätzlich im JavaScript.
+// KLICKPFAD beim Laden der Seite (kein Klick nötig)
+//   Präsentation  $(document).ready (unten) -> ladeTrainerAuswahl() -> API.trainer()
+//   HTTP          GET /api/trainer
+//   Service Layer api.py trainer_auflisten
+//   Business      KursService.trainer_liste: gibt die feste Liste TRAINER zurück
+//   Persistenz    keine! Die Trainer:innen stehen nicht in der Datenbank.
 function ladeTrainerAuswahl() {
     API.trainer()
         .done(function (namen) {
@@ -33,6 +39,14 @@ function waehleWert($select, wert) {
     $select.val(vorhanden ? String(wert) : "");
 }
 
+// KLICKPFAD Tab «Kurse»
+//   Präsentation  main.js zeigeBereich("kurse") -> ladeKurse() -> API.kurse() in api.js
+//   HTTP          GET /api/kurse
+//   Service Layer api.py kurse_auflisten
+//   Business      KursService.alle: berechnet freie Plätze, Auslastung, vergangen (GR-7)
+//   Persistenz    KursRepository.find_all + BuchungRepository.count_aktive_pro_kurs
+//                 (SELECT ... GROUP BY kurs_id) -> Tabellen kurs, buchung
+//   Zurück        Liste als JSON -> zeigeKurse() baut die Tabelle mit Auslastungsbalken
 function ladeKurse() {
     API.kurse()
         .done(zeigeKurse)
@@ -79,6 +93,8 @@ function zeigeKurse(kurse) {
             .append($("<td>").text(k.dauer_min + " Min."))
             .append($("<td>").append(auslastungsBalken(k)))
             .append($("<td class='zeilen-aktionen'>")
+                // Die drei Buttons jeder Zeile; KLICKPFAD siehe zeigeBuchungenVon (buchungen.js),
+                // bearbeiteKurs und loescheKurs (in dieser Datei)
                 .append(aktionsButton("Teilnehmende", "", function () { zeigeBuchungenVon("kurs", k.kurs_id); }))
                 .append(aktionsButton("Bearbeiten", "", function () { bearbeiteKurs(k); }))
                 .append(aktionsButton("Löschen", "gefahr", function () { loescheKurs(k); })))
@@ -96,6 +112,8 @@ function schliesseKursFormular() {
     $("#kurs-form [name=kurs_id]").val("");
 }
 
+// KLICKPFAD «Bearbeiten» in einer Kurszeile: KEIN Aufruf an den Server.
+// Füllt nur das Formular mit den Werten aus der geladenen Liste (k).
 function bearbeiteKurs(k) {
     const $form = $("#kurs-form");
     $form.find("[name=kurs_id]").val(k.kurs_id);
@@ -109,6 +127,17 @@ function bearbeiteKurs(k) {
     oeffneKursFormular("Kurs bearbeiten");
 }
 
+// KLICKPFAD «Speichern» im Kursformular
+//   Präsentation  #kurs-form (index.html) -> submit -> speichereKurs()
+//                 -> API.kursErfassen() bzw. API.kursAendern() in api.js
+//   HTTP          POST /api/kurse (neu) bzw. PUT /api/kurse/{id} (ändern)
+//   Service Layer api.py kurs_erfassen bzw. kurs_aendern (KursRequest in messages.py)
+//   Business      KursService.erstellen bzw. aendern (services.py):
+//                 Kursangebot (Dauer 30/60/90, 1-30 Plätze, Trainer aus Liste) -> 400
+//                 GR-4 Startzeit in der Zukunft, GR-8 Trainer:in frei -> 409
+//                 beim Ändern zusätzlich GR-6 (Kapazität) und GR-3 (nur Premium)
+//   Persistenz    KursRepository.find_by_trainer, save + commit -> INSERT/UPDATE kurs
+//   Zurück        201/200 -> .done: Meldung, Liste neu laden | Fehler -> .fail(zeigeFehler)
 function speichereKurs(event) {
     event.preventDefault();
     const $form = $("#kurs-form");
@@ -139,6 +168,13 @@ function speichereKurs(event) {
         .fail(zeigeFehler);
 }
 
+// KLICKPFAD «Löschen» in einer Kurszeile
+//   Präsentation  aktionsButton("Löschen") in zeigeKurse() -> loescheKurs()
+//                 -> confirm(...) -> API.kursLoeschen() in api.js
+//   HTTP          DELETE /api/kurse/{id}
+//   Service Layer api.py kurs_loeschen
+//   Business      KursService.loeschen: GR-6, nur ohne Buchungen (sonst 409)
+//   Persistenz    KursRepository.delete + commit -> DELETE FROM kurs
 function loescheKurs(k) {
     if (!confirm("Kurs «" + k.titel + "» wirklich löschen?")) {
         return;
@@ -156,6 +192,8 @@ $(document).ready(function () {
     fuelleTeilnehmendeAuswahl();
     ladeTrainerAuswahl();
 
+    // KLICKPFAD «+ Neuer Kurs»: KEIN Aufruf an den Server, öffnet nur das
+    // leere Formular. Gespeichert wird erst mit «Speichern» (speichereKurs).
     $("#kurs-neu").on("click", function () {
         schliesseKursFormular();
         oeffneKursFormular("Neuer Kurs");

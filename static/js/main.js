@@ -4,6 +4,10 @@
 
 // ------------------------------------------------------------------ Navigation
 
+// KLICKPFAD Tab «Mitglieder» / «Kurse» / «Buchungen» (oben in der Kopfzeile)
+//   Klick auf .tab (unten) -> zeigeBereich(ziel): blendet den Bereich ein und
+//   ruft Ansichten[ziel]() auf, also ladeMitglieder, ladeKurse bzw.
+//   ladeBuchungsbereich. Erst diese Funktionen fragen den Server an.
 function zeigeBereich(ziel) {
     $(".tab").removeClass("active");
     $(".tab[data-target='" + ziel + "']").addClass("active");

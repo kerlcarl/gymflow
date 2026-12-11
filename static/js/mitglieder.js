@@ -9,6 +9,14 @@
 // Nach jeder Änderung wird die Liste neu geladen, damit sie dem Stand der
 // Datenbank entspricht.
 
+// KLICKPFAD Tab «Mitglieder» / Tippen ins Suchfeld
+//   Präsentation  main.js zeigeBereich("mitglieder") bzw. Suchfeld (unten)
+//                 -> ladeMitglieder() -> API.mitglieder() in api.js
+//   HTTP          GET /api/mitglieder?suche=...
+//   Service Layer api.py mitglieder_auflisten
+//   Business      MitgliedService.alle (services.py)
+//   Persistenz    MitgliedRepository.find_all (SELECT mit ilike) -> Tabelle mitglied
+//   Zurück        Liste als JSON -> zeigeMitglieder() baut die Tabelle
 function ladeMitglieder() {
     API.mitglieder($("#mitglied-suche").val().trim())
         .done(zeigeMitglieder)  // Erfolg (200): bekommt die Liste als JS-Objekte
@@ -34,6 +42,8 @@ function zeigeMitglieder(mitglieder) {
             .append($("<td>").append($abo))
             .append($("<td>").text(formatDatum(m.eintrittsdatum)))
             .append($("<td class='zeilen-aktionen'>")
+                // Die drei Buttons jeder Zeile; KLICKPFAD siehe zeigeBuchungenVon (buchungen.js),
+                // bearbeiteMitglied und loescheMitglied (in dieser Datei)
                 .append(aktionsButton("Buchungen", "", function () { zeigeBuchungenVon("mitglied", m.mitglied_id); }))
                 .append(aktionsButton("Bearbeiten", "", function () { bearbeiteMitglied(m); }))
                 .append(aktionsButton("Löschen", "gefahr", function () { loescheMitglied(m); })))
@@ -51,6 +61,9 @@ function schliesseMitgliedFormular() {
     $("#mitglied-form [name=mitglied_id]").val("");
 }
 
+// KLICKPFAD «Bearbeiten» in einer Mitgliederzeile: KEIN Aufruf an den Server.
+// Die Werte kommen aus der bereits geladenen Liste (m) und werden nur ins
+// Formular geschrieben. Erst «Speichern» schickt etwas (siehe unten).
 function bearbeiteMitglied(m) {
     const $form = $("#mitglied-form");
     $form.find("[name=mitglied_id]").val(m.mitglied_id);
@@ -62,6 +75,17 @@ function bearbeiteMitglied(m) {
     oeffneMitgliedFormular("Mitglied bearbeiten");
 }
 
+// KLICKPFAD «Speichern» im Mitgliederformular
+//   Präsentation  #mitglied-form (index.html) -> submit -> speichereMitglied()
+//                 -> API.mitgliedErfassen() bzw. API.mitgliedAendern() in api.js
+//   HTTP          POST /api/mitglieder (neu) bzw. PUT /api/mitglieder/{id} (ändern)
+//   Service Layer api.py mitglied_erfassen bzw. mitglied_aendern
+//                 (MitgliedRequest in messages.py prüft Pflichtfelder -> sonst 422)
+//   Business      MitgliedService.erstellen bzw. aendern (services.py):
+//                 GR-5 Mindestalter 16, E-Mail eindeutig; GR-3 beim Herabstufen auf Basic
+//   Persistenz    MitgliedRepository.find_by_email, save + commit -> INSERT/UPDATE mitglied
+//   Zurück        201/200 -> .done: Meldung, Formular zu, Liste neu laden
+//                 409/400/422 -> .fail(zeigeFehler) in allgemein.js
 function speichereMitglied(event) {
     event.preventDefault();  // Formular nicht klassisch absenden (kein Neuladen der Seite)
     const $form = $("#mitglied-form");
@@ -83,6 +107,14 @@ function speichereMitglied(event) {
         .fail(zeigeFehler);
 }
 
+// KLICKPFAD «Löschen» in einer Mitgliederzeile
+//   Präsentation  aktionsButton("Löschen") in zeigeMitglieder() -> loescheMitglied()
+//                 -> confirm(...) -> API.mitgliedLoeschen() in api.js
+//   HTTP          DELETE /api/mitglieder/{id}
+//   Service Layer api.py mitglied_loeschen
+//   Business      MitgliedService.loeschen: GR-6, nur ohne Buchungen (sonst 409)
+//   Persistenz    MitgliedRepository.delete + commit -> DELETE FROM mitglied
+//   Zurück        204 (ohne Inhalt) -> Meldung, Liste neu laden
 function loescheMitglied(m) {
     if (!confirm("Mitglied " + m.vorname + " " + m.nachname + " wirklich löschen?")) {
         return;
@@ -100,6 +132,8 @@ $(document).ready(function () {
     // Eintrag in die Liste aus allgemein.js: main.js ruft das beim Tab-Wechsel auf
     Ansichten.mitglieder = ladeMitglieder;
 
+    // KLICKPFAD «+ Neues Mitglied»: KEIN Aufruf an den Server, öffnet nur das
+    // leere Formular. Gespeichert wird erst mit «Speichern» (speichereMitglied).
     $("#mitglied-neu").on("click", function () {
         schliesseMitgliedFormular();
         oeffneMitgliedFormular("Neues Mitglied");

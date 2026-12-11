@@ -134,12 +134,15 @@ class MitgliedService:
         self.db = db
         self.mitglieder = MitgliedRepository(db)
 
+    # KLICKPFAD: von api.py mitglieder_auflisten (GET /api/mitglieder) <- Tab «Mitglieder», Suche
     def alle(self, suche: str | None = None) -> list[MitgliedDTO]:
         return [zu_mitglied_dto(m) for m in self.mitglieder.find_all(suche)]
 
+    # von api.py mitglied_abrufen (GET /api/mitglieder/{id}), vom Frontend nicht genutzt
     def nach_id(self, mitglied_id: int) -> MitgliedDTO:
         return zu_mitglied_dto(self._laden(mitglied_id))
 
+    # KLICKPFAD: von api.py mitglied_erfassen (POST /api/mitglieder) <- «Speichern» (neues Mitglied)
     def erstellen(self, daten: MitgliedDaten) -> MitgliedDTO:
         # Typischer Ablauf jeder Schreib-Methode:
         # 1. prüfen (wirft bei Verstoss eine Exception, dann wird nichts gespeichert)
@@ -160,6 +163,7 @@ class MitgliedService:
         self.db.commit()
         return zu_mitglied_dto(mitglied)
 
+    # KLICKPFAD: von api.py mitglied_aendern (PUT /api/mitglieder/{id}) <- «Bearbeiten» + «Speichern»
     def aendern(self, mitglied_id: int, daten: MitgliedDaten) -> MitgliedDTO:
         mitglied = self._laden(mitglied_id)
         abo_typ = self._pruefen(daten, mitglied_id=mitglied_id)
@@ -188,6 +192,7 @@ class MitgliedService:
         self.db.commit()
         return zu_mitglied_dto(mitglied)
 
+    # KLICKPFAD: von api.py mitglied_loeschen (DELETE /api/mitglieder/{id}) <- «Löschen» (Mitglied)
     def loeschen(self, mitglied_id: int) -> None:
         mitglied = self._laden(mitglied_id)
         # GR-6: Löschen nur, wenn es nie eine Buchung gab (egal ob aktiv,
@@ -246,19 +251,23 @@ class KursService:
         self.kurse = KursRepository(db)
         self.buchungen = BuchungRepository(db)
 
+    # KLICKPFAD: von api.py kurse_auflisten (GET /api/kurse) <- Tab «Kurse» und Tab «Buchungen»
     def alle(self) -> list[KursDTO]:
         # Aktive Buchungen aller Kurse mit einer einzigen Abfrage zählen,
         # statt einmal pro Kurs (N+1-Problem, Einheit 3, Abschnitt 3.2.2)
         anzahl_pro_kurs = self.buchungen.count_aktive_pro_kurs()
         return [self._zu_dto(k, anzahl_pro_kurs.get(k.kurs_id, 0)) for k in self.kurse.find_all()]
 
+    # von api.py kurs_abrufen (GET /api/kurse/{id}), vom Frontend nicht genutzt
     def nach_id(self, kurs_id: int) -> KursDTO:
         return self._zu_dto(self._laden(kurs_id))
 
+    # KLICKPFAD: von api.py trainer_auflisten (GET /api/trainer) <- beim Laden der Seite
     def trainer_liste(self) -> list[str]:
         """Die fixen Trainer:innen des Studios (für das Dropdown im Formular)."""
         return list(TRAINER)
 
+    # KLICKPFAD: von api.py kurs_erfassen (POST /api/kurse) <- «Speichern» (neuer Kurs)
     def erstellen(self, daten: KursDaten) -> KursDTO:
         self._pruefen(daten)
         # GR-4: ein Kurs in der Vergangenheit wäre nie buchbar
@@ -279,6 +288,7 @@ class KursService:
         self.db.commit()
         return self._zu_dto(kurs)
 
+    # KLICKPFAD: von api.py kurs_aendern (PUT /api/kurse/{id}) <- «Bearbeiten» + «Speichern» (Kurs)
     def aendern(self, kurs_id: int, daten: KursDaten) -> KursDTO:
         kurs = self._laden(kurs_id)
         self._pruefen(daten)
@@ -319,6 +329,7 @@ class KursService:
         self.db.commit()
         return self._zu_dto(kurs)
 
+    # KLICKPFAD: von api.py kurs_loeschen (DELETE /api/kurse/{id}) <- «Löschen» (Kurs)
     def loeschen(self, kurs_id: int) -> None:
         kurs = self._laden(kurs_id)
         # GR-6: Löschen nur, wenn es nie eine Buchung gab (Historie bleibt erhalten)
@@ -410,6 +421,7 @@ class BuchungService:
         self.kurse = KursRepository(db)
         self.buchungen = BuchungRepository(db)
 
+    # KLICKPFAD: von api.py kurs_buchen (POST /api/buchungen) <- «Buchen»
     def buchen(self, mitglied_id: int, kurs_id: int) -> BuchungDTO:
         # Reihenfolge der Prüfungen: zuerst Mitglied und Kurs laden (404), denn
         # ohne sie lässt sich keine Regel prüfen. Danach die Regeln; die erste
@@ -444,6 +456,7 @@ class BuchungService:
         self.db.commit()  # erst jetzt ist die Buchung dauerhaft gespeichert
         return zu_buchung_dto(buchung)
 
+    # KLICKPFAD: von api.py buchung_stornieren (DELETE /api/buchungen/{id}) <- «Stornieren»
     def stornieren(self, buchung_id: int) -> BuchungDTO:
         buchung = self.buchungen.find_by_id(buchung_id)
         if buchung is None:
@@ -466,12 +479,16 @@ class BuchungService:
         self.db.commit()
         return zu_buchung_dto(buchung)
 
+    # KLICKPFAD: von api.py teilnehmende_eines_kurses (GET /api/kurse/{id}/buchungen)
+    # <- «Teilnehmende» oder Übersicht im Tab «Buchungen»
     def fuer_kurs(self, kurs_id: int, nur_aktive: bool = True) -> list[BuchungDTO]:
         """Teilnehmendenliste eines Kurses."""
         if self.kurse.find_by_id(kurs_id) is None:
             raise NichtGefunden(f"Kurs {kurs_id} nicht gefunden.")
         return [zu_buchung_dto(b) for b in self.buchungen.find_by_kurs(kurs_id, nur_aktive)]
 
+    # KLICKPFAD: von api.py buchungen_eines_mitglieds (GET /api/mitglieder/{id}/buchungen)
+    # <- «Buchungen» (Mitglied) oder Übersicht im Tab «Buchungen»
     def fuer_mitglied(self, mitglied_id: int) -> list[BuchungDTO]:
         """Alle Buchungen eines Mitglieds (aktive und stornierte)."""
         if self.mitglieder.find_by_id(mitglied_id) is None:
